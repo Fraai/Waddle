@@ -71,7 +71,7 @@ describe('isAllowedEmail', () => {
   });
 
   it('is case-insensitive on both the email and the configured domain', () => {
-    expect(isAllowedEmail('Sam@Fraai.Agency', 'FRAAI.AGENCY')).toBe(true);
+    expect(isAllowedEmail('Sam@Example.Com', 'EXAMPLE.COM')).toBe(true);
   });
 
   it('rejects other domains', () => {

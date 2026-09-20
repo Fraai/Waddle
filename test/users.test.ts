@@ -29,7 +29,7 @@ describe('provisionUser', () => {
   });
 
   it('lowercases the email', async () => {
-    const user = await provisionUser(env.DB, 'Sam3@Fraai.Agency', null);
+    const user = await provisionUser(env.DB, 'Sam3@Example.Com', null);
     expect(user.email).toBe('sam3@example.com');
   });
 
