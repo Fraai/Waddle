@@ -1,10 +1,54 @@
 # Waddle
 
+[![CI](https://github.com/Fraai/Waddle/actions/workflows/ci.yml/badge.svg)](https://github.com/Fraai/Waddle/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-f6a80a)](LICENSE)
+
+**[Try it with Claude](#try-it-with-claude)** · **[Features](#features)** · **[How it works](#how-it-works)** · **[Deploy your own](#deploying-your-own-instance)** · **[Commands](#commands)**
+
 A self-hosted Todoist alternative that talks to Claude natively: task management as an MCP server, not just a web app. Built by [Fraai Agency](https://fraai.agency), a web studio in Flanders, and used daily by the team in production since it shipped.
 
 ![Statistics page: streaks, a GitHub-style activity heatmap, and day/hour breakdowns](docs/screenshot.png)
 
 Astro SSR on Cloudflare Workers, D1 for storage, Google/GitHub/Microsoft SSO restricted to one domain of your choosing (no forking required, see below). Runs comfortably on Cloudflare's free tier for a small team, so self-hosting costs $0 where a per-seat SaaS plan doesn't.
+
+## Try it with Claude
+
+Connect Waddle as an MCP server, then just ask. Click one to see what happens:
+
+<details>
+<summary>💬 "What's due today?"</summary>
+
+Claude calls `list_today` and gets your overdue and due-today tasks.
+</details>
+
+<details>
+<summary>💬 "Remind me to send the invoice on Friday at 9."</summary>
+
+Claude calls `create_task` with a due date and time. With notifications on, you get a push at that moment, even with the app closed.
+</details>
+
+<details>
+<summary>💬 "Set up a project for the office move."</summary>
+
+Claude calls `create_project`, then `create_section` and `create_task` to fill it in.
+</details>
+
+<details>
+<summary>⚙️ Connect it (Claude Code or Desktop)</summary>
+
+Set the `MCP_TOKEN` and `MCP_USER_EMAIL` secrets, sign in once in the browser, then add:
+
+```json
+{
+  "mcpServers": {
+    "todo": {
+      "url": "https://<your-domain>/api/mcp",
+      "headers": { "Authorization": "Bearer <MCP_TOKEN>" }
+    }
+  }
+}
+```
+</details>
 
 ## Why this instead of Todoist/Things/Linear's task view
 
@@ -14,18 +58,52 @@ Astro SSR on Cloudflare Workers, D1 for storage, Google/GitHub/Microsoft SSO res
 
 ## Features
 
+<details>
+<summary><b>🤖 Claude and MCP</b></summary>
+
 - **MCP server, not just a web UI.** `/api/mcp` gives Claude (Code, Desktop, or a custom connector) tools to list, create, and complete your tasks — ask what's due today or file one mid-conversation, no app-switching. See `CLAUDE.md` for the tool list and setup.
+</details>
+
+<details>
+<summary><b>✅ Planning your work</b></summary>
+
 - **Today / Upcoming / Week views.** Overdue and due-today tasks, a rolling agenda grouped by date, and a 7-day board you can drag tasks across.
 - **Projects**, personal to each user and marked private or work (filterable from the sidebar), with a colour you can set per project and a readable URL (`/app/projects/fitness`, not `/app/projects/7`). Every user gets an un-renameable, un-deletable Inbox on first login.
 - **Favorites and one level of nesting.** Star a project to also show it in a "Favorites" section above the main list; group related projects under a parent (one level deep, no grandchildren). Edit everything about a project, including its parent, from a single modal.
 - **Sections, subtasks, descriptions, links, recurring tasks.** Sections group tasks within a project (drag to reorder); tasks can have subtasks, a free-text description, a link, and a repeat rule, all editable from a detail modal.
+</details>
+
+<details>
+<summary><b>🔔 Notifications, stats and apps</b></summary>
+
 - **Push notifications.** A task with a due date and time sends a real Web Push notification, even with the app closed.
 - **Statistics**: completion streaks, a GitHub-style activity heatmap, and breakdowns by project, priority, day, and hour.
 - **Installable.** Has a manifest and icons, so it can be added to your home screen (iPhone/iPad) or dock (Mac) as a standalone app.
+</details>
+
+<details>
+<summary><b>⚙️ Accessibility and configuration</b></summary>
+
 - **Keyboard-accessible, not just drag-and-drop.** Reordering projects, favorites, tasks, and sections all have a "move up"/"move down" button alongside the drag handle, sidebar navigation has proper landmarks, and there's a skip-to-content link.
 - **Timezone and date format are config, not code.** Defaults are Belgian (`Europe/Brussels`, `en-GB`); running it somewhere else is one env var, not a fork.
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    B[Browser / installed app] --> W[Cloudflare Worker<br>Astro SSR]
+    C[Claude] -- MCP --> W
+    W --> D[(D1 database)]
+    W -- sign in --> O[Google / GitHub / Microsoft]
+    T[Cron, every 5 min] --> W
+    W -- Web Push --> B
+```
 
 ## Deploying your own instance
+
+> [!TIP]
+> Open one step at a time and work down the list.
 
 No prior Cloudflare experience needed: every piece is explained as you hit it. About 15-20 minutes, almost all of it waiting on web forms, not code.
 
@@ -36,6 +114,9 @@ No prior Cloudflare experience needed: every piece is explained as you hit it. A
 
 ### 1. Get the code and log in to Cloudflare
 
+<details>
+<summary>Show steps</summary>
+
 ```bash
 git clone <this-repo-url>
 cd <cloned-directory>   # whatever git named the folder it just created
@@ -44,7 +125,12 @@ npx wrangler login   # opens your browser to connect this CLI to your Cloudflare
 ```
 `wrangler` is Cloudflare's command-line tool for deploying and configuring Workers. It's already installed as part of `npm install`, so there's nothing extra to set up.
 
+</details>
+
 ### 2. Create your own database and session store
+
+<details>
+<summary>Show steps</summary>
 
 This app needs two Cloudflare resources under your own account (also free). Start from the example config, then create them:
 
@@ -66,7 +152,12 @@ id = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"                # from `wrangler kv names
 
 Also change `name` at the top of `wrangler.toml` to whatever you want your Worker called. There's no custom domain configured, on purpose: `npm run deploy` gives your Worker a free URL like `todo-app.<your-subdomain>.workers.dev` the moment you deploy, which is good enough to actually use. Want a real domain instead? Set it via an environment variable at deploy time, not in the file: `WORKER_DOMAIN=your-domain.com npm run deploy`.
 
+</details>
+
 ### 3. Set up sign-in
+
+<details>
+<summary>Show steps</summary>
 
 Google is required; GitHub and Microsoft are optional extra sign-in buttons. Set up only what you want to offer, using your actual `workers.dev` URL from step 2 wherever you see `<your-app>`.
 
@@ -80,7 +171,12 @@ Google is required; GitHub and Microsoft are optional extra sign-in buttons. Set
 
 Each one gives you a client ID and client secret, needed in the next step.
 
+</details>
+
 ### 4. Configure secrets
+
+<details>
+<summary>Show steps</summary>
 
 Copy `.env.example` to `.dev.vars` and fill in real values: the Google client ID/secret from step 3, a random 32+ character string for `JWT_SECRET`, and your own email's domain for `ALLOWED_EMAIL_DOMAIN` (this is what restricts sign-in to your organization, for every provider). Add `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` and/or `AUTH_MICROSOFT_ID`/`AUTH_MICROSOFT_SECRET` only if you set those up in step 3; leaving a pair unset just hides that provider's button. See the comments in that file and `CLAUDE.md` for what everything else does; most of it is optional.
 
@@ -98,7 +194,12 @@ npx wrangler secret put AUTH_MICROSOFT_SECRET
 npx wrangler secret put AUTH_MICROSOFT_TENANT
 ```
 
+</details>
+
 ### 5. Run it
+
+<details>
+<summary>Show steps</summary>
 
 ```bash
 npm run db:migrate:local
@@ -110,6 +211,8 @@ npm run db:migrate:remote   # applies the database schema to your live D1 databa
 npm run deploy              # builds and deploys the Worker
 ```
 Wrangler prints your live URL when this finishes.
+
+</details>
 
 ## Commands
 
