@@ -3,6 +3,10 @@
 [![CI](https://github.com/Fraai/Waddle/actions/workflows/ci.yml/badge.svg)](https://github.com/Fraai/Waddle/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f6a80a)](LICENSE)
 
+[![Waddle in 20 seconds: ask Claude for a reminder, check tasks off, see your stats](docs/brag.gif)](docs/brag.mp4)
+
+<sub>▶ <a href="docs/brag.mp4">Watch with sound</a> (20s)</sub>
+
 **[Try it with Claude](#try-it-with-claude)** · **[Features](#features)** · **[How it works](#how-it-works)** · **[Deploy your own](#deploying-your-own-instance)** · **[Commands](#commands)**
 
 A self-hosted Todoist alternative that talks to Claude natively: task management as an MCP server, not just a web app. Built by [Fraai Agency](https://fraai.agency), a web studio in Flanders, and used daily by the team in production since it shipped.
