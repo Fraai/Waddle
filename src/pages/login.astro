@@ -1,4 +1,5 @@
 ---
+import { microsoftTenant } from '../utils/auth';
 import '../styles/global.css';
 import { env } from 'cloudflare:workers';
 ---
@@ -64,7 +65,7 @@ import { env } from 'cloudflare:workers';
         </a>
       )}
 
-      {env.AUTH_MICROSOFT_ID && (
+      {microsoftTenant(env.AUTH_MICROSOFT_ID, env.AUTH_MICROSOFT_TENANT) && (
         <a href="/api/auth/microsoft" class="btn btn--secondary mt-3 w-full">
           <svg viewBox="0 0 21 21" class="h-4 w-4" aria-hidden="true">
             <rect x="1" y="1" width="9" height="9" fill="#f25022" />

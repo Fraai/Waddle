@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { exchangeMicrosoftCode, checkOAuthState, completeOAuthLogin } from '../../../../utils/auth';
+import { exchangeMicrosoftCode, microsoftTenant, checkOAuthState, completeOAuthLogin } from '../../../../utils/auth';
 
 export const GET: APIRoute = async ({ request }) => {
   const url = new URL(request.url);
-  if (!env.AUTH_MICROSOFT_ID) {
+  const tenant = microsoftTenant(env.AUTH_MICROSOFT_ID, env.AUTH_MICROSOFT_TENANT);
+  if (!tenant) {
     return new Response('Microsoft sign-in is not configured', { status: 404 });
   }
   const checked = checkOAuthState(request);
@@ -13,7 +14,6 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   const redirectUri = `${url.origin}/api/auth/callback/microsoft`;
-  const tenant = env.AUTH_MICROSOFT_TENANT || 'common';
   const profile = await exchangeMicrosoftCode(
     checked.code, env.AUTH_MICROSOFT_ID, env.AUTH_MICROSOFT_SECRET, redirectUri, tenant,
   );

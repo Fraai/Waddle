@@ -44,7 +44,7 @@ Internal Todoist alternative for the Fraai Agency team, branded as "Waddle" for 
 | `DATE_LOCALE` | BCP 47 locale tag — optional, defaults to `en-GB`. Governs date/weekday display formatting (`lib/format.ts`'s `DEFAULT_DATE_LOCALE`) — passed to client-built rows (`task-create.ts`) via `data-locale` on `AppLayout.astro`'s `<body>`, since those have no server env access of their own |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth App credentials — optional, leave unset to hide the "Sign in with GitHub" button |
 | `AUTH_MICROSOFT_ID` / `AUTH_MICROSOFT_SECRET` | Azure AD (Entra) app registration credentials — optional, leave unset to hide the "Sign in with Microsoft" button |
-| `AUTH_MICROSOFT_TENANT` | Optional, defaults to `common` (any tenant) — set to a specific Entra tenant ID to restrict which org's accounts even reach the consent screen |
+| `AUTH_MICROSOFT_TENANT` | Your own Entra tenant ID, required for Microsoft sign-in — unset/`common`/`organizations`/`consumers` keeps it off, since Graph's `mail` is unverified and another tenant could claim your addresses |
 | `MCP_TOKEN` | Bearer token for `/api/mcp` — optional, leave unset to disable it |
 | `MCP_USER_EMAIL` | Which existing user `MCP_TOKEN` authenticates as — optional, required if `MCP_TOKEN` is set |
 | `DASH_TOKEN` | Bearer token for `/api/today` (overdue + due-today feed, and completing/reopening those tasks, for dash.example.com) — optional, leave unset to disable it |

@@ -8,8 +8,7 @@ import {
   clearAuthCookie,
   isAllowedEmail,
   checkOAuthState,
-  completeOAuthLogin,
-} from '../src/utils/auth';
+  completeOAuthLogin, microsoftTenant } from '../src/utils/auth';
 
 const SECRET = 'a'.repeat(32);
 
@@ -310,5 +309,13 @@ describe('completeOAuthLogin', () => {
     const token = cookie!.match(/auth-token=([^;]+)/)![1];
     const payload = await verifyJWT(token, 'a'.repeat(32));
     expect(payload?.email).toBe('multiprovider@example.com');
+  });
+});
+
+describe('microsoftTenant', () => {
+  it('only enables a specific tenant', () => {
+    for (const t of [undefined, '', 'common', 'Organizations', 'consumers']) expect(microsoftTenant('id', t)).toBeNull();
+    expect(microsoftTenant(undefined, 'my-tenant')).toBeNull();
+    expect(microsoftTenant('id', 'my-tenant')).toBe('my-tenant');
   });
 });

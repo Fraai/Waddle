@@ -75,7 +75,7 @@ Google is required; GitHub and Microsoft are optional extra sign-in buttons. Set
 
 **GitHub** (optional): in GitHub → Settings → Developer settings → OAuth Apps → New OAuth App, set the callback URL to `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/github`.
 
-**Microsoft** (optional): in the Azure Portal → Entra ID → App registrations → New registration, add a Web redirect URI: `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/microsoft`.
+**Microsoft** (optional): in the Azure Portal → Entra ID → App registrations → New registration, add a Web redirect URI: `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/microsoft`. Also set `AUTH_MICROSOFT_TENANT` to your own tenant ID (the "Directory (tenant) ID" on the app registration); without it the Microsoft button stays off.
 
 Each one gives you a client ID and client secret, needed in the next step.
 
@@ -94,6 +94,7 @@ npx wrangler secret put AUTH_GITHUB_ID
 npx wrangler secret put AUTH_GITHUB_SECRET
 npx wrangler secret put AUTH_MICROSOFT_ID
 npx wrangler secret put AUTH_MICROSOFT_SECRET
+npx wrangler secret put AUTH_MICROSOFT_TENANT
 ```
 
 ### 5. Run it

@@ -219,6 +219,16 @@ export async function exchangeGitHubCode(
   return { email: primary.email, name: user.name };
 }
 
+// The tenant to sign in against, or null when Microsoft sign-in must stay off.
+// Graph's `mail` is unverified and settable by any tenant's admin, so with a
+// multi-tenant authority an outsider could claim anyone's address. Only a
+// tenant of your own is safe.
+export function microsoftTenant(clientId: string | undefined, tenant: string | undefined): string | null {
+  const t = tenant?.trim();
+  if (!clientId || !t || ['common', 'organizations', 'consumers'].includes(t.toLowerCase())) return null;
+  return t;
+}
+
 export function getMicrosoftAuthUrl(
   clientId: string, redirectUri: string, state: string, tenant: string,
 ): string {
