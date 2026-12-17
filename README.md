@@ -23,7 +23,7 @@ Astro SSR on Cloudflare Workers, D1 for storage, Google/GitHub/Microsoft SSO res
 - **Statistics**: completion streaks, a GitHub-style activity heatmap, and breakdowns by project, priority, day, and hour.
 - **Installable.** Has a manifest and icons, so it can be added to your home screen (iPhone/iPad) or dock (Mac) as a standalone app.
 - **Keyboard-accessible, not just drag-and-drop.** Reordering projects, favorites, tasks, and sections all have a "move up"/"move down" button alongside the drag handle, sidebar navigation has proper landmarks, and there's a skip-to-content link.
-- **Timezone and date format are config, not code.** Defaults match this instance's own team (Belgium); running it somewhere else is one env var, not a fork.
+- **Timezone and date format are config, not code.** Defaults are Belgian (`Europe/Brussels`, `en-GB`); running it somewhere else is one env var, not a fork.
 
 ## Deploying your own instance
 
@@ -46,9 +46,10 @@ npx wrangler login   # opens your browser to connect this CLI to your Cloudflare
 
 ### 2. Create your own database and session store
 
-This app needs two Cloudflare resources under your own account. This repo's `wrangler.toml` points at Fraai Agency's own database, which you don't have access to, so you'll create your own (also free):
+This app needs two Cloudflare resources under your own account (also free). Start from the example config, then create them:
 
 ```bash
+cp wrangler.example.toml wrangler.toml
 npx wrangler d1 create todo-app
 npx wrangler kv namespace create SESSION
 ```
@@ -56,7 +57,7 @@ npx wrangler kv namespace create SESSION
 - **D1** is Cloudflare's hosted SQL database (think "free hosted SQLite"). Every project and task lives here.
 - **KV** is a simple key-value store, used only to remember who's logged in.
 
-Each command prints a block of TOML like this. Copy the `database_id` (from the first command) and `id` (from the second) into `wrangler.toml`, replacing the existing values on those same lines:
+Each command prints a block of TOML like this. Copy the `database_id` (from the first command) and `id` (from the second) into `wrangler.toml`, replacing the placeholders on those same lines:
 
 ```toml
 database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"   # from `wrangler d1 create`

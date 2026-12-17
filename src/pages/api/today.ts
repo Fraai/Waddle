@@ -5,7 +5,7 @@ import { getUserByEmail } from '../../lib/users';
 import { todayISO, splitOverdueAndToday, DEFAULT_TIMEZONE } from '../../lib/dates';
 import { isAllowedEmail, timingSafeEqual } from '../../utils/auth';
 
-// Feed of one user's overdue + due-today tasks for dash.example.com (GET),
+// Feed of one user's overdue + due-today tasks for an external dashboard (GET),
 // plus completing/reopening one of them (POST).
 // Server-to-server: the caller holds DASH_TOKEN and names the (already
 // authenticated) user by email, so anyone with the token can read any allowed

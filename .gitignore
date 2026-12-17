@@ -18,6 +18,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# your deployment (copy wrangler.example.toml)
+wrangler.toml
+CLAUDE.local.md
+
 # environment variables
 .env
 .env.production

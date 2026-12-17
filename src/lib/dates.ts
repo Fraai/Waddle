@@ -1,7 +1,7 @@
 import type { Task } from './db';
 
 // Every deployment has one team in one place — the default matches this
-// instance's (Fraai Agency, Belgium); a self-hoster sets TIMEZONE to
+// instance's (Belgium); a self-hoster sets TIMEZONE to
 // override it, see CLAUDE.md / .env.example.
 export const DEFAULT_TIMEZONE = 'Europe/Brussels';
 

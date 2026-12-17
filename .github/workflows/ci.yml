@@ -20,5 +20,6 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - run: cp wrangler.example.toml wrangler.toml
       - run: npm run build
       - run: npm test

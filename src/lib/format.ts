@@ -1,7 +1,7 @@
 // Display-only helpers. Date logic (what counts as "today") lives in dates.ts.
 
 // Every deployment has one team in one place — the default matches this
-// instance's (Fraai Agency, Belgium); a self-hoster sets DATE_LOCALE to
+// instance's (Belgium); a self-hoster sets DATE_LOCALE to
 // override it, see CLAUDE.md / .env.example.
 export const DEFAULT_DATE_LOCALE = 'en-GB';
 

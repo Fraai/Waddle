@@ -1,0 +1,30 @@
+# Copy to wrangler.toml (gitignored) and fill in your own `name`, `database_id`
+# and KV `id` — see README.md's "Deploying your own instance".
+#
+# No custom domain is configured here on purpose — `npm run deploy` gives a free
+# workers.dev URL. To bind your own domain, set WORKER_DOMAIN at deploy time,
+# e.g. `WORKER_DOMAIN=todo.example.com npm run deploy`.
+name = "waddle"
+main = "src/worker-entry.ts"
+compatibility_date = "2026-09-01"
+compatibility_flags = [ "nodejs_compat" ]
+
+[assets]
+directory = "./dist/client"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "waddle"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "SESSION"
+id = "00000000000000000000000000000000"
+
+# Push-notification sweep for tasks with a due_time — see worker-entry.ts
+# and lib/notify-sweep.ts. 5 minutes is granular enough for a due-time
+# reminder without hammering D1/the push services every request.
+[triggers]
+crons = ["*/5 * * * *"]

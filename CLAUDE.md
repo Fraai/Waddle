@@ -1,11 +1,11 @@
-# CLAUDE.md — Waddle (todo.example.com)
+# CLAUDE.md — Waddle
 
-Internal Todoist alternative for the Fraai Agency team, branded as "Waddle" for the open-source release. Astro SSR on Cloudflare Workers + D1. Self-hostable for any org — see `README.md` for deploying your own instance.
+Self-hosted Todoist alternative for one team, "Waddle". Astro SSR on Cloudflare Workers + D1. See `README.md` for deploying your own instance; notes on a specific deployment go in `CLAUDE.local.md` (gitignored).
 
 ## What this app is
 
 - **Internal only** — no public registration.
-- **Google, GitHub, and Microsoft SSO** — all restricted to one domain, set via the `ALLOWED_EMAIL_DOMAIN` secret (`example.com` for this deployment); the domain check is the real gate for every provider, not just a consent-screen hint. Non-allowed domains are rejected at each provider's callback with a redirect to `/auth/error?reason=domain`; see `src/utils/auth.ts`'s `isAllowedEmail`. Google is the only one treated as required — GitHub and Microsoft are optional, additional sign-in options, gated on `AUTH_GITHUB_ID`/`AUTH_MICROSOFT_ID` being set (both unset by default; `login.astro` only shows a provider's button if its ID is configured). See "OAuth setup" below.
+- **Google, GitHub, and Microsoft SSO** — all restricted to one domain, set via the `ALLOWED_EMAIL_DOMAIN` secret; the domain check is the real gate for every provider, not just a consent-screen hint. Non-allowed domains are rejected at each provider's callback with a redirect to `/auth/error?reason=domain`; see `src/utils/auth.ts`'s `isAllowedEmail`. Google is the only one treated as required — GitHub and Microsoft are optional, additional sign-in options, gated on `AUTH_GITHUB_ID`/`AUTH_MICROSOFT_ID` being set (both unset by default; `login.astro` only shows a provider's button if its ID is configured). See "OAuth setup" below.
 - **Statistics** — `/app/stats` computes streaks, a GitHub-style completion heatmap, and breakdowns by weekday/hour/project/priority/work-vs-private, all server-side from every task the user has ever created (`lib/stats.ts`, unit tested). No client JS, no new dependencies.
 - **Personal, per-user data** — every user has their own projects/sections/tasks. No sharing, no assignment, no cross-user visibility. Every user gets an auto-created, un-renameable, un-deletable "Inbox" project on first login.
 - **Responsive down to phone width** — sidebar collapses into a hamburger-triggered drawer below 768px (CSS-only, via a `peer`-checked checkbox in `AppLayout.astro`; no JS). At 768px+, the sidebar can also be manually collapsed (⌘B, or the toggle buttons) — a separate, JS/localStorage-backed preference (`sidebar.ts` + the `data-sidebar-collapsed` attribute set on `<html>`), independent of the mobile drawer. English UI, no labels.
@@ -47,8 +47,8 @@ Internal Todoist alternative for the Fraai Agency team, branded as "Waddle" for 
 | `AUTH_MICROSOFT_TENANT` | Your own Entra tenant ID, required for Microsoft sign-in — unset/`common`/`organizations`/`consumers` keeps it off, since Graph's `mail` is unverified and another tenant could claim your addresses |
 | `MCP_TOKEN` | Bearer token for `/api/mcp` — optional, leave unset to disable it |
 | `MCP_USER_EMAIL` | Which existing user `MCP_TOKEN` authenticates as — optional, required if `MCP_TOKEN` is set |
-| `DASH_TOKEN` | Bearer token for `/api/today` (overdue + due-today feed, and completing/reopening those tasks, for dash.example.com) — optional, leave unset to disable it |
-| `DASH_UPTIME_URL` | URL the cron POSTs to every 15 minutes with `DASH_TOKEN` — optional, no ping if unset. This deployment points it at dash's `/api/uptime` |
+| `DASH_TOKEN` | Bearer token for `/api/today` (overdue + due-today feed, and completing/reopening those tasks, for an external dashboard) — optional, leave unset to disable it |
+| `DASH_UPTIME_URL` | URL the cron POSTs to every 15 minutes with `DASH_TOKEN` — optional, no ping if unset. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Push notifications (see below) — optional, leave unset to hide the sidebar's "Notifications" toggle. Generate with the command in `.env.example`; `VAPID_SUBJECT` is a `mailto:` address |
 
 Local: put these in `.dev.vars` (gitignored, see `.env.example` for the variable names). Production: `npx wrangler secret put <NAME>`.
@@ -87,7 +87,7 @@ A task with a due date *and* a due time (`tasks.due_time`, `"HH:MM"`, set from t
 Google is required; GitHub and Microsoft are optional — set up only the ones you want to offer.
 
 **Google** — in Google Cloud Console, create an OAuth 2.0 Web Application credential with these authorized redirect URIs:
-- `https://<your-domain>/api/auth/callback` (`https://todo.example.com/api/auth/callback` for this deployment)
+- `https://<your-domain>/api/auth/callback`
 - `http://localhost:4321/api/auth/callback`
 
 **GitHub** (optional) — in GitHub → Settings → Developer settings → OAuth Apps → New OAuth App, set the "Authorization callback URL" to:
@@ -102,11 +102,11 @@ The client secret is under "Certificates & secrets" on the app registration (not
 
 ## DB binding
 
-`DB` — Cloudflare D1, bound in `wrangler.toml`. Apply migrations: `npm run db:migrate:local` (add `:remote` for production — remember to run this against production *before* deploying a migration that ships new code depending on it). `wrangler.toml`'s `database_id` points at this deployment's own `waddle` D1 database — a new deployment needs its own (`npx wrangler d1 create ...`, see `README.md`).
+`DB` — Cloudflare D1, bound in `wrangler.toml` (gitignored; copy `wrangler.example.toml`). Apply migrations: `npm run db:migrate:local` (add `:remote` for production — remember to run this against production *before* deploying a migration that ships new code depending on it). Each deployment needs its own D1 database (`npx wrangler d1 create ...`, see `README.md`).
 
 ## Custom domain
 
-Not in `wrangler.toml` — deploying without it gives a free `workers.dev` URL. This deployment's `todo.example.com` binding is set at deploy time via `WORKER_DOMAIN=todo.example.com npm run deploy` (see the `deploy` script in `package.json`), not committed anywhere. No application code hardcodes the domain either — every route/redirect URI is derived from the incoming request's own origin (`new URL(request.url).origin`), which is also why the Google/GitHub/Microsoft OAuth callback routes work unmodified in local dev against `localhost:4321`.
+Not in `wrangler.toml` — deploying without it gives a free `workers.dev` URL. Set `WORKER_DOMAIN` at deploy time to bind one (see the `deploy` script in `package.json`). No application code hardcodes the domain either — every route/redirect URI is derived from the incoming request's own origin (`new URL(request.url).origin`), which is also why the Google/GitHub/Microsoft OAuth callback routes work unmodified in local dev against `localhost:4321`.
 
 ## Dev commands
 
@@ -125,7 +125,7 @@ After any `package.json` change, regenerate the lockfile with a full wipe (`rm -
 - `src/middleware.ts` — JWT verification, route guard for `/app/*`, security response headers (CSP with a per-request nonce, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`)
 - `src/layouts/AppLayout.astro` — the sidebar shell every `/app/*` page renders into. Takes an optional `projects` prop — every current page already fetches its own project list for its own rendering, so it passes that straight through instead of making AppLayout query D1 a second time for the same rows. A new page should do the same (pass `projects={projects}`) rather than let AppLayout fall back to fetching it itself.
 - `src/utils/auth.ts` — Google/GitHub/Microsoft OAuth helpers, JWT sign/verify, domain allowlist (`isAllowedEmail`, checked against `ALLOWED_EMAIL_DOMAIN`), plus the shared `checkOAuthState`/`completeOAuthLogin` every provider's callback route calls into
-- `src/pages/api/auth/{google,github,microsoft}.ts` + `src/pages/api/auth/callback.ts` (Google) / `callback/{github,microsoft}.ts` — one initiate + one callback route per provider; Google's routes keep their original (non-nested) paths since that redirect URI is already registered in production, new providers use `/api/auth/callback/<provider>`
+- `src/pages/api/auth/{google,github,microsoft}.ts` + `src/pages/api/auth/callback.ts` (Google) / `callback/{github,microsoft}.ts` — one initiate + one callback route per provider; Google's routes keep their original (non-nested) paths because existing OAuth apps already register that redirect URI, new providers use `/api/auth/callback/<provider>`
 - `src/lib/users.ts` — user + inbox-project auto-provisioning on login
 - `src/lib/db.ts` — all project/section/task queries, scoped to the acting user
 - `src/lib/dates.ts` — Today/Upcoming date-grouping (Europe/Brussels timezone)
