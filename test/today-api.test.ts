@@ -74,6 +74,16 @@ describe('POST /api/today (complete from the dash)', () => {
     expect((await doneAt(t.id))!.done_at).toBeNull();
   });
 
+  it('two simultaneous completes spawn one repeat and leave it done', async () => {
+    const me = await newUser();
+    const t = await db.createTask(env.DB, me.id, { projectId: me.projectId, title: 'Daily', dueDate: todayISO(), repeatRule: 'daily' } as any);
+
+    await Promise.all([1, 2].map(() => post({ email: me.email, taskId: t.id, done: true })));
+    expect((await doneAt(t.id))!.done_at).not.toBeNull();
+    const { n } = (await env.DB.prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ?').bind(me.id).first<{ n: number }>())!;
+    expect(n).toBe(2);
+  });
+
   it("can't touch another user's task", async () => {
     const me = await newUser();
     const other = await newUser();

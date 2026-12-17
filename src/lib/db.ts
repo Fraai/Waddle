@@ -423,14 +423,27 @@ export async function updateTask(
 
 export async function toggleTaskDone(
   db: D1Database, userId: number, taskId: number,
-): Promise<{ nextOccurrenceCreated: boolean }> {
-  const task = await db.prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?')
-    .bind(taskId, userId).first<Task>();
+): Promise<{ changed: boolean; nextOccurrenceCreated: boolean }> {
+  const task = await db.prepare('SELECT done_at FROM tasks WHERE id = ? AND user_id = ?')
+    .bind(taskId, userId).first<{ done_at: string | null }>();
   if (!task) throw new NotFoundError('Task not found');
+  return setTaskDone(db, userId, taskId, task.done_at === null);
+}
 
-  const markingDone = task.done_at === null;
-  await db.prepare(`UPDATE tasks SET done_at = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?`)
-    .bind(markingDone ? new Date().toISOString() : null, taskId, userId).run();
+// Sets an explicit state. The check and the write are one UPDATE, so of two
+// simultaneous requests only one changes the row (and spawns a repeat).
+export async function setTaskDone(
+  db: D1Database, userId: number, taskId: number, markingDone: boolean,
+): Promise<{ changed: boolean; nextOccurrenceCreated: boolean }> {
+  const task = await db.prepare(
+    `UPDATE tasks SET done_at = ?, updated_at = datetime('now')
+     WHERE id = ? AND user_id = ? AND (done_at IS NULL) = ? RETURNING *`,
+  ).bind(markingDone ? new Date().toISOString() : null, taskId, userId, markingDone ? 1 : 0).first<Task>();
+  if (!task) {
+    const exists = await db.prepare('SELECT 1 FROM tasks WHERE id = ? AND user_id = ?').bind(taskId, userId).first();
+    if (!exists) throw new NotFoundError('Task not found');
+    return { changed: false, nextOccurrenceCreated: false };
+  }
 
   // Completing a repeating task spawns its next occurrence as an ordinary
   // new task with the same rule copied onto it — no separate series to
@@ -449,9 +462,9 @@ export async function toggleTaskDone(
       priority: task.priority,
       repeatRule: task.repeat_rule,
     });
-    return { nextOccurrenceCreated: true };
+    return { changed: true, nextOccurrenceCreated: true };
   }
-  return { nextOccurrenceCreated: false };
+  return { changed: true, nextOccurrenceCreated: false };
 }
 
 export async function deleteTask(db: D1Database, userId: number, taskId: number): Promise<void> {

@@ -55,10 +55,11 @@ export const POST: APIRoute = async ({ request }) => {
   if (!email || !Number.isInteger(taskId) || taskId <= 0 || typeof body?.done !== 'boolean') return json({ error: 'bad request' }, 400);
 
   const user = await getUserByEmail(env.DB, email);
-  const task = user && await env.DB.prepare('SELECT done_at FROM tasks WHERE id = ? AND user_id = ?')
-    .bind(taskId, user.id).first<{ done_at: string | null }>();
-  if (!user || !task) return json({ error: 'not found' }, 404);
-  if ((task.done_at !== null) === body.done) return json({ ok: true, changed: false });
-  const { nextOccurrenceCreated } = await db.toggleTaskDone(env.DB, user.id, taskId);
-  return json({ ok: true, changed: true, nextOccurrenceCreated });
+  if (!user) return json({ error: 'not found' }, 404);
+  try {
+    return json({ ok: true, ...await db.setTaskDone(env.DB, user.id, taskId, body.done) });
+  } catch (e) {
+    if (e instanceof db.NotFoundError) return json({ error: 'not found' }, 404);
+    throw e;
+  }
 };

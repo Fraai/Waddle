@@ -1,9 +1,11 @@
 import { handle } from '@astrojs/cloudflare/handler';
 import { runNotificationSweep } from './lib/notify-sweep';
 
-async function pingDashUptime(token?: string) {
-  if (!token) return;
-  const r = await fetch('https://dash.example.com/api/uptime', {
+// Opt-in: the URL comes from the deployment's own config, so a self-hosted copy
+// never sends its DASH_TOKEN anywhere it didn't choose.
+async function pingDashUptime({ DASH_UPTIME_URL: url, DASH_TOKEN: token }: { DASH_UPTIME_URL?: string; DASH_TOKEN?: string }) {
+  if (!url || !token) return;
+  const r = await fetch(url, {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   });
   if (!r.ok) console.error('dash uptime check failed', r.status);
@@ -21,8 +23,8 @@ async function pingDashUptime(token?: string) {
 export default {
   fetch: handle,
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
-    // dash.example.com's uptime check borrows this cron (the account's free triggers are used up).
-    if (new Date(event.scheduledTime).getUTCMinutes() % 15 === 0) ctx.waitUntil(pingDashUptime((env as unknown as { DASH_TOKEN?: string }).DASH_TOKEN));
+    // A dashboard's uptime check can borrow this cron (free accounts have few triggers).
+    if (new Date(event.scheduledTime).getUTCMinutes() % 15 === 0) ctx.waitUntil(pingDashUptime(env as unknown as Parameters<typeof pingDashUptime>[0]));
     ctx.waitUntil(runNotificationSweep(env as unknown as Parameters<typeof runNotificationSweep>[0]));
   },
 };
