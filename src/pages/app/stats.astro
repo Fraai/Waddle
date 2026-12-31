@@ -94,7 +94,7 @@ const priorityColor: Record<number, string> = { 1: 'var(--p1)', 2: 'var(--p2)', 
       <>
         <section class="stats-panel">
           <h2 class="label-caps mb-3">Activity</h2>
-          <div class="heatmap" style={`--weeks: ${stats.heatmap.length}`}>
+          <div class="heatmap" tabindex="0" role="region" aria-label="Completed tasks per day" style={`--weeks: ${stats.heatmap.length}`}>
             <div class="heatmap-months" aria-hidden="true">
               {columnMonths.map((m) => <span>{m}</span>)}
             </div>

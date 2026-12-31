@@ -1,10 +1,12 @@
 import * as db from './db';
+import { brandFor } from './brand';
 import { sendPush, type PushEnv } from './push';
 import { todayISO, nowHHMM, DEFAULT_TIMEZONE } from './dates';
 
 interface SweepEnv extends PushEnv {
   DB: D1Database;
   TIMEZONE?: string;
+  BRAND?: string;
 }
 
 // Runs on Cloudflare's cron trigger (every 5 minutes — see worker-entry.ts
@@ -22,7 +24,7 @@ export async function runNotificationSweep(env: SweepEnv): Promise<void> {
     const result = await sendPush(
       env,
       { endpoint, p256dh, auth },
-      { data: { title: task.title, taskId: task.id }, options: { ttl: 3600 } },
+      { data: { title: task.title, taskId: task.id, icon: brandFor(env.BRAND).pushIcon }, options: { ttl: 3600 } },
     );
     if (result.expired) {
       await db.deletePushSubscriptionByEndpoint(env.DB, endpoint);

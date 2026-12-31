@@ -105,11 +105,13 @@ function buildModal(): Modal {
   descriptionInput.className = 'field task-modal-description';
   descriptionInput.placeholder = 'Add a description…';
   descriptionInput.rows = 4;
+  descriptionInput.setAttribute('aria-label', 'Description');
 
   const hrefRow = document.createElement('div');
   hrefRow.className = 'task-modal-row';
   const hrefInput = document.createElement('input');
   hrefInput.type = 'text';
+  hrefInput.setAttribute('aria-label', 'Link');
   hrefInput.className = 'field flex-1';
   hrefInput.placeholder = 'Link — https://…';
   const hrefOpen = document.createElement('a');
@@ -121,6 +123,7 @@ function buildModal(): Modal {
 
   const projectSelect = document.createElement('select');
   projectSelect.className = 'field task-modal-project';
+  projectSelect.setAttribute('aria-label', 'Project');
   for (const project of PROJECTS) {
     const opt = document.createElement('option');
     opt.value = String(project.id);
@@ -132,11 +135,13 @@ function buildModal(): Modal {
   metaRow.className = 'task-modal-row';
   const dueInput = document.createElement('input');
   dueInput.type = 'date';
+  dueInput.setAttribute('aria-label', 'Due date');
   dueInput.className = 'field';
   // A time only makes sense alongside a date — cleared automatically if the
   // date is cleared (see the date input's own change listener below).
   const dueTimeInput = document.createElement('input');
   dueTimeInput.type = 'time';
+  dueTimeInput.setAttribute('aria-label', 'Due time');
   dueTimeInput.className = 'field';
   dueTimeInput.title = 'Notify at this time (needs notifications turned on)';
   dueInput.addEventListener('change', () => {
@@ -144,6 +149,7 @@ function buildModal(): Modal {
   });
   const prioritySelect = document.createElement('select');
   prioritySelect.className = 'field';
+  prioritySelect.setAttribute('aria-label', 'Priority');
   for (const p of [4, 3, 2, 1]) {
     const opt = document.createElement('option');
     opt.value = String(p);
@@ -156,6 +162,7 @@ function buildModal(): Modal {
   repeatRow.className = 'task-modal-row';
   const repeatSelect = document.createElement('select');
   repeatSelect.className = 'field';
+  repeatSelect.setAttribute('aria-label', 'Repeat');
   const REPEAT_OPTIONS: [string, string][] = [
     ['', "Doesn't repeat"], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['custom', 'Every…'],
   ];
@@ -167,6 +174,7 @@ function buildModal(): Modal {
   }
   const repeatCustomInput = document.createElement('input');
   repeatCustomInput.type = 'number';
+  repeatCustomInput.setAttribute('aria-label', 'Days between repeats');
   repeatCustomInput.min = '1';
   repeatCustomInput.className = 'field';
   repeatCustomInput.style.width = '4.5rem';

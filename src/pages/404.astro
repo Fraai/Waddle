@@ -1,20 +1,23 @@
 ---
 import '../styles/global.css';
+import { brandFor } from '../lib/brand';
+import { env } from 'cloudflare:workers';
+const brand = brandFor(env.BRAND);
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-brand={brand.id}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Page not found · Waddle</title>
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <title>Page not found · {brand.name}</title>
+    <link rel="icon" href={brand.favicon} sizes="32x32" type="image/png" />
   </head>
   <body class="grid min-h-screen place-items-center p-6">
     <main class="w-full max-w-sm text-center">
       <h1 class="page-title">Page not found</h1>
       <p class="mt-2 text-sm" style="color: var(--text-2)">This page doesn't exist.</p>
-      <a href="/" class="btn btn--primary mt-6 w-full">Back to Waddle</a>
+      <a href="/" class="btn btn--primary mt-6 w-full">Back to {brand.name}</a>
     </main>
   </body>
 </html>

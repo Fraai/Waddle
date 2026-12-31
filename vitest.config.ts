@@ -27,6 +27,7 @@ export default defineConfig(async () => {
       }),
     ],
     test: {
+      include: ['test/**/*.test.ts'], // e2e/ belongs to Playwright
       setupFiles: ['./test/apply-migrations.ts'],
     },
   };

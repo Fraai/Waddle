@@ -40,6 +40,7 @@ Self-hosted Todoist alternative for one team, "Waddle". Astro SSR on Cloudflare 
 | `AUTH_GOOGLE_SECRET` | Google OAuth client secret |
 | `ALLOWED_EMAIL_DOMAIN` | Domain allowed to sign in via any provider (no `@`, e.g. `example.com`) |
 | `APP_TAGLINE` | Subtitle under the app name on the sign-in page — optional, defaults to "The internal task list for your team." (`login.astro`) |
+| `BRAND` | Optional. `fraai` gives Fraai Agency's own install the Fraai design (name "Fraai Todo", dark, its mark): `src/lib/brand.ts`, `src/styles/brand-fraai.css`, `public/fraai/`. Unset = Waddle and its duck. The Fraai name and mark are not for other installs. |
 | `TIMEZONE` | IANA timezone name — optional, defaults to `Europe/Brussels`. Governs "today", due-time notifications, and Statistics' local-time breakdowns (`lib/dates.ts`'s `DEFAULT_TIMEZONE`, `lib/stats.ts`) |
 | `DATE_LOCALE` | BCP 47 locale tag — optional, defaults to `en-GB`. Governs date/weekday display formatting (`lib/format.ts`'s `DEFAULT_DATE_LOCALE`) — passed to client-built rows (`task-create.ts`) via `data-locale` on `AppLayout.astro`'s `<body>`, since those have no server env access of their own |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth App credentials — optional, leave unset to hide the "Sign in with GitHub" button |

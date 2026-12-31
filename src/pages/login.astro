@@ -1,22 +1,24 @@
 ---
 import { microsoftTenant } from '../utils/auth';
 import '../styles/global.css';
+import { brandFor } from '../lib/brand';
 import { env } from 'cloudflare:workers';
+const brand = brandFor(env.BRAND);
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-brand={brand.id}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Sign in · Waddle</title>
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f6a80a" />
+    <title>Sign in · {brand.name}</title>
+    <link rel="manifest" href={brand.manifest} />
+    <link rel="icon" href={brand.favicon} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={brand.touchIcon} />
+    <meta name="theme-color" content={brand.themeColor} />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Waddle" />
+    <meta name="apple-mobile-web-app-title" content={brand.name} />
   </head>
   <body class="grid min-h-screen place-items-center p-6">
     <main class="w-full max-w-sm text-center">
@@ -41,7 +43,8 @@ import { env } from 'cloudflare:workers';
         </li>
       </ul>
 
-      <h1 class="page-title">Waddle</h1>
+      {brand.mark && <img src={brand.mark} alt="" class="mx-auto mb-3 h-12 w-12" />}
+      <h1 class="page-title">{brand.name}</h1>
       <p class="mx-auto mt-2 max-w-[26ch] text-sm" style="color: var(--text-2)">
         {env.APP_TAGLINE ?? 'The internal task list for your team.'}
       </p>

@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { brandFor } from '../lib/brand';
 import { actions } from 'astro:actions';
 import { env } from 'cloudflare:workers';
 import { listProjects, type Project } from '../lib/db';
@@ -15,6 +16,7 @@ interface Props {
 }
 const { title, projects: projectsProp } = Astro.props;
 const user = Astro.locals.user!;
+const brand = brandFor(env.BRAND);
 const projects = withSlugs(projectsProp ?? (await listProjects(env.DB, user.id)));
 // Exposed via data-locale on <body> below — client-built rows (task-create.ts)
 // have no server env access of their own, and read it from there.
@@ -65,19 +67,19 @@ const isActive = (href: string) => path === href;
 const projectHue = (id: number) => (id * 137.5) % 360;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-brand={brand.id}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>{title} · Waddle</title>
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#f6a80a" />
+    <title>{title} · {brand.name}</title>
+    <link rel="manifest" href={brand.manifest} />
+    <link rel="icon" href={brand.favicon} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={brand.touchIcon} />
+    <meta name="theme-color" content={brand.themeColor} />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Waddle" />
+    <meta name="apple-mobile-web-app-title" content={brand.name} />
     <script is:inline nonce={Astro.locals.cspNonce}>
       // Runs before the sidebar paints, so a collapsed preference from a
       // previous visit never flashes open first. Desktop-only concern — the
@@ -129,7 +131,9 @@ const projectHue = (id: number) => (id * 137.5) % 360;
     <aside class="sidebar fixed inset-y-0 left-0 z-20 flex w-[min(85vw,320px)] shrink-0 -translate-x-full flex-col gap-1 p-3 transition-transform duration-200 peer-checked:translate-x-0 md:sticky md:inset-y-auto md:left-auto md:top-0 md:z-auto md:h-screen md:translate-x-0">
       <div class="flex items-start justify-between px-2 pb-4 pt-2">
         <div>
-          <div class="text-[0.9375rem] font-semibold tracking-[-0.01em]">Waddle</div>
+          {brand.mark
+            ? <a href="/app/today" class="brand-lockup"><img src={brand.mark} alt="" />{brand.name}</a>
+            : <div class="text-[0.9375rem] font-semibold tracking-[-0.01em]">{brand.name}</div>}
           <div class="text-xs" style="color: var(--text-3)">{user.email}</div>
         </div>
         <button
