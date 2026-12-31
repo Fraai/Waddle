@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./brand-fraai.css";
 
 /* ==========================================================================
    Tokens — Apple system palette, light + dark
@@ -484,6 +485,8 @@ html[data-task-filter="private"] [data-project-type="work"] {
    ========================================================================== */
 
 .week-grid {
+  /* keeps the columns' .sr-only text inside the scroll box, so the page itself can't scroll sideways */
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(200px, 1fr));
   gap: var(--space-5);

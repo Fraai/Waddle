@@ -224,6 +224,7 @@ Wrangler prints your live URL when this finishes.
 npm run dev               # Astro dev server on http://localhost:4321
 npm run build              # Production build
 npm test                   # Vitest unit + DB tests (local D1, no Cloudflare account needed)
+npm run test:e2e           # Browser tests of every page (Playwright + axe)
 npx wrangler dev            # Preview against a Cloudflare Worker runtime locally
 npm run deploy             # Build and deploy to Cloudflare
 npm run db:migrate:local   # Apply migrations to the local D1 database

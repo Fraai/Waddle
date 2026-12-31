@@ -1,6 +1,8 @@
 ---
 import '../../styles/global.css';
 import { env } from 'cloudflare:workers';
+import { brandFor } from '../../lib/brand';
+const brand = brandFor(env.BRAND);
 const reason = Astro.url.searchParams.get('reason') ?? 'unknown';
 const messages: Record<string, string> = {
   state: 'Sign-in expired, please try again.',
@@ -10,12 +12,13 @@ const messages: Record<string, string> = {
 };
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-brand={brand.id}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Sign-in error · Waddle</title>
+    <title>Sign-in error · {brand.name}</title>
+    <link rel="icon" href={brand.favicon} sizes="32x32" type="image/png" />
   </head>
   <body class="grid min-h-screen place-items-center p-6">
     <main

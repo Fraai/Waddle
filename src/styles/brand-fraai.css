@@ -1,0 +1,65 @@
+/* The Fraai Agency look, only with BRAND=fraai (src/lib/brand.ts). Values come from the design
+   system in Fraai/brand.fraai.agency, its dark "workshop" setting. It re-points Waddle's own
+   tokens, so the components in global.css follow by themselves. */
+@font-face { font-family: "Funnel Display"; font-weight: 300 800; font-display: swap; src: url("/fraai/funnel-display.woff2") format("woff2"); }
+@font-face { font-family: "Funnel Sans"; font-weight: 300 800; font-display: swap; src: url("/fraai/funnel-sans.woff2") format("woff2"); }
+@font-face { font-family: "Unbounded"; font-weight: 700; font-display: swap; src: url("/fraai/unbounded-700.woff2") format("woff2"); }
+
+:root[data-brand="fraai"] {
+  color-scheme: dark;
+
+  --bg: #0d0f01;
+  --surface: #1b1d10;
+  --chrome: rgba(13, 15, 1, 0.88);
+  --hairline: #34362a;
+  --row-hover: rgba(255, 255, 255, 0.045);
+  --pressed: #2c2e1e;
+
+  --text: #ffffff;
+  --text-2: #b4b6a7;
+  --text-3: #a9ab9b;
+
+  --accent: #ffba00;
+  --accent-ink: #ffba00;
+  --accent-soft: rgba(255, 186, 0, 0.16);
+  --danger: #ff8a73;
+
+  --p1: #ff8a73;
+  --p2: #ffba00;
+  --p3: #bcd4ff;
+  --p4: #85877b;
+
+  --r-sm: 12px 12px 12px 0;
+  --r-md: 14px 14px 14px 0;
+  --r-lg: 22px 22px 22px 0;
+
+  --shadow-1: none;
+  --shadow-2: 0 0 0 1px #34362a;
+}
+
+[data-brand="fraai"] body { font-family: "Funnel Sans", Arial, sans-serif; letter-spacing: 0; }
+[data-brand="fraai"] :is(.page-title, .btn, h1, h2, h3, .nav-item[aria-current="page"]) {
+  font-family: "Funnel Display", Arial, sans-serif;
+  font-weight: 600;
+}
+[data-brand="fraai"] .label-caps { font-size: 0.875rem; letter-spacing: 0; text-transform: none; }
+[data-brand="fraai"] :is(.check, .project-dot, .color-picker-swatch) { border-radius: 50% 50% 50% 0; }
+[data-brand="fraai"] .check:checked::after { border-color: #0d0f01; }
+[data-brand="fraai"] .filter-toggle-btn { border-radius: var(--r-sm); }
+[data-brand="fraai"] .btn--primary { color: #0d0f01; }
+[data-brand="fraai"] .btn--primary:hover { background: #ffcb3d; }
+/* The shapes above are four values, which the single-corner properties in global.css can't take. */
+[data-brand="fraai"] .task-list > li:first-child { border-radius: 13px 13px 0 0; }
+[data-brand="fraai"] .task-list > li:last-child { border-radius: 0 0 13px 0; }
+[data-brand="fraai"] .task-list > li:only-child { border-radius: 13px 13px 13px 0; }
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-family: "Unbounded", Arial, sans-serif;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: -0.03em;
+}
+.brand-lockup img { width: 2rem; height: 2rem; }

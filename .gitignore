@@ -35,3 +35,4 @@ CLAUDE.local.md
 
 # jetbrains setting folder
 .idea/
+playwright-report/
