@@ -17,10 +17,13 @@ export default defineConfig(async () => {
         miniflare: {
           compatibilityDate: '2026-07-07',
           d1Databases: { DB: 'waddle-test' },
+          kvNamespaces: ['OAUTH_KV'],
           bindings: {
             TEST_MIGRATIONS: migrations,
             JWT_SECRET: 'test-secret-at-least-32-characters-long',
             DASH_TOKEN: 'test-dash-token',
+            MCP_TOKEN: 'test-mcp-token',
+            MCP_USER_EMAIL: 'owner@example.com',
             ALLOWED_EMAIL_DOMAIN: 'example.com',
           },
         },

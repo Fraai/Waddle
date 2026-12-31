@@ -23,6 +23,12 @@ migrations_dir = "migrations"
 binding = "SESSION"
 id = "00000000000000000000000000000000"
 
+# Optional: lets MCP clients such as claude.ai connect with a sign-in (OAuth)
+# instead of MCP_TOKEN. Remove to turn that off.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "00000000000000000000000000000001"
+
 # Push-notification sweep for tasks with a due_time — see worker-entry.ts
 # and lib/notify-sweep.ts. 5 minutes is granular enough for a due-time
 # reminder without hammering D1/the push services every request.
