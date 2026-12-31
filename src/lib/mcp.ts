@@ -54,12 +54,18 @@ async function resolveProject(userId: number, ref: string | undefined): Promise<
   );
 }
 
+// Hints for clients that decide from them what may run without asking: an iPhone
+// widget only loads by itself from tools marked read-only.
+const READS = { readOnlyHint: true };
+const ADDS = { readOnlyHint: false, destructiveHint: false };
+const DELETES = { readOnlyHint: false, destructiveHint: true };
+
 export function buildServer(user: User): McpServer {
   const server = new McpServer({ name: 'waddle', version: '1.0.0' });
 
   server.registerTool(
     'list_projects',
-    { title: 'List projects', description: 'Lists every project, including the Inbox, with its id, name, and private/work type.' },
+    { annotations: READS, title: 'List projects', description: 'Lists every project, including the Inbox, with its id, name, and private/work type.' },
     async () => {
       const projects = await db.listProjects(env.DB, user.id);
       return toolResult(projects.map(projectView));
@@ -68,7 +74,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'list_today',
-    { title: "List today's tasks", description: 'Lists open tasks that are overdue or due today.' },
+    { annotations: READS, title: "List today's tasks", description: 'Lists open tasks that are overdue or due today.' },
     async () => {
       const tasks = await db.listOpenDatedTasks(env.DB, user.id);
       const today = todayISO(undefined, env.TIMEZONE ?? DEFAULT_TIMEZONE);
@@ -79,7 +85,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'list_upcoming',
-    {
+    { annotations: READS,
       title: 'List upcoming tasks',
       description: 'Lists open tasks due after today, grouped by date, up to a number of days ahead (default 7).',
       inputSchema: { days: z.number().int().positive().max(90).optional().describe('How many days ahead to include (default 7)') },
@@ -97,7 +103,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'list_project_tasks',
-    {
+    { annotations: READS,
       title: 'List a project\'s tasks',
       description: 'Lists all tasks (open and done, top-level and subtasks) in one project, matched by id or name (e.g. "Inbox").',
       inputSchema: { project: z.string().describe('Project id or name') },
@@ -112,7 +118,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'create_project',
-    {
+    { annotations: ADDS,
       title: 'Create a project',
       description: 'Creates a new project. Defaults to type "work" if not given.',
       inputSchema: {
@@ -128,7 +134,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'create_section',
-    {
+    { annotations: ADDS,
       title: 'Create a section',
       description: 'Creates a section inside a project, matched by id or name (e.g. "Inbox") — tasks can then be filed into it from the app.',
       inputSchema: {
@@ -146,7 +152,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'create_task',
-    {
+    { annotations: ADDS,
       title: 'Create a task',
       description: 'Creates a task. Defaults to the Inbox project and priority 4 (lowest) if not given.',
       inputSchema: {
@@ -188,7 +194,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'update_task',
-    {
+    { annotations: ADDS,
       title: 'Edit a task',
       description: 'Changes a task: reschedule, rename, move or reprioritise it. Only the fields you pass change. Pass null to clear a date, time, description, link or repeat rule.',
       inputSchema: {
@@ -222,7 +228,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'toggle_task_done',
-    {
+    { annotations: ADDS,
       title: 'Toggle a task done/open',
       description: 'Flips a task between done and open — check its current "done" state first if that matters.',
       inputSchema: { taskId: z.number().int().positive() },
@@ -240,7 +246,7 @@ export function buildServer(user: User): McpServer {
 
   server.registerTool(
     'delete_task',
-    {
+    { annotations: DELETES,
       title: 'Delete a task',
       description: 'Permanently deletes a task and any of its subtasks.',
       inputSchema: { taskId: z.number().int().positive() },
