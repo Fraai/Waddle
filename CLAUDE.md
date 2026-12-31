@@ -56,9 +56,12 @@ Local: put these in `.dev.vars` (gitignored, see `.env.example` for the variable
 
 ## MCP server
 
-`/api/mcp` (`src/pages/api/mcp.ts`) exposes the app to any MCP client (Claude Code, Claude Desktop, Claude.ai custom connectors) as tools: `list_projects`, `list_today`, `list_upcoming`, `list_project_tasks`, `create_project`, `create_section`, `create_task` (takes an optional `repeatRule`), `toggle_task_done` (returns `nextOccurrenceCreated`), `delete_task`. Built on `@modelcontextprotocol/sdk`'s `WebStandardStreamableHTTPServerTransport` in stateless mode (fresh `McpServer` per request — no session state, since every tool call re-authenticates and re-queries D1 anyway).
+`/api/mcp` (`src/lib/mcp.ts`) exposes the app to any MCP client (Claude Code, Claude Desktop, Claude.ai custom connectors) as tools: `list_projects`, `list_today`, `list_upcoming`, `list_project_tasks`, `create_project`, `create_section`, `create_task` (takes an optional `repeatRule`), `update_task` (reschedule, rename, move, clear fields), `toggle_task_done` (returns `nextOccurrenceCreated`), `delete_task`. Built on `@modelcontextprotocol/sdk`'s `WebStandardStreamableHTTPServerTransport` in stateless mode (fresh `McpServer` per request — no session state, since every tool call re-authenticates and re-queries D1 anyway).
 
-Auth is a single Bearer token (`MCP_TOKEN`) mapped to one account (`MCP_USER_EMAIL`) — this is personal automation, not multi-tenant, so the same token in two different Claude installs just authenticates as that one person both times. Not OAuth; if this ever needs to serve multiple people with their own logins, that's the upgrade path. `MCP_USER_EMAIL` must already exist (sign in via the browser once first) — the endpoint resolves an existing user (`getUserByEmail`), it never provisions one.
+Two ways in:
+
+- **OAuth** (`src/lib/oauth.ts`, on when the `OAUTH_KV` KV binding exists), for claude.ai custom connectors and anything else that speaks MCP authorization: add `https://<your-domain>/api/mcp` as the server URL, sign in, click Allow. Each person gets a token for their own tasks. Built on `@cloudflare/workers-oauth-provider` with dynamic client registration; `/authorize` is the consent page and returns to itself after sign-in.
+- **A static Bearer token** (`MCP_TOKEN`, mapped to `MCP_USER_EMAIL`), for personal automation. `MCP_USER_EMAIL` must already exist (sign in once in the browser first).
 
 Client config (Claude Code / Desktop, `~/.claude.json` or the app's MCP settings):
 ```json
@@ -138,7 +141,7 @@ After any `package.json` change, regenerate the lockfile with a full wipe (`rm -
 - `public/sw.js` — service worker, push notifications only, no offline caching
 - `src/actions/index.ts` — all mutations (Astro Actions)
 - `src/pages/app/` — Today, Upcoming, Week, Statistics (`stats.astro`), and per-project views (`projects/[slug].astro`)
-- `src/pages/api/mcp.ts` — MCP server (see "MCP server" above)
+- `src/lib/mcp.ts` — MCP server and its tools; `src/lib/oauth.ts` — OAuth for it (see "MCP server" above)
 - `migrations/` — D1 schema (`0001_init.sql` base schema, `0002_unique_inbox_per_user.sql` adds the one-inbox-per-user constraint, `0003_add_task_description_href.sql` adds `tasks.description`/`tasks.href` edited via the task detail modal, `0004_add_project_type.sql` adds `projects.type` — see `src/scripts/task-edit.ts` and `src/scripts/sidebar.ts`, `0005_add_task_repeat_rule.sql` adds `tasks.repeat_rule` — see `lib/repeat.ts`, `0006_add_notifications.sql` adds `tasks.due_time`/`tasks.notified_at` and the `push_subscriptions` table, `0007_add_project_favorites.sql` adds `projects.is_favorite`/`favorite_position`, `0008_add_project_hierarchy.sql` adds `projects.parent_project_id`)
 
 ## What was intentionally left out of the MVP

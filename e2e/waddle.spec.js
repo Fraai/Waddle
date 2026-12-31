@@ -66,3 +66,22 @@ test('a page that does not exist', async ({ page }, testInfo) => {
   await page.goto('/nope');
   await check(page, 'not-found', testInfo);
 });
+
+test('connecting an MCP client asks for consent', async ({ page, context, baseURL, request }, testInfo) => {
+  const redirect = 'http://localhost:9999/callback';
+  const registered = await request.post('/oauth/register', {
+    data: { client_name: 'Claude', redirect_uris: [redirect], token_endpoint_auth_method: 'none' },
+  });
+  const { client_id } = await registered.json();
+  await signIn(context, baseURL);
+  await page.goto(`/authorize?${new URLSearchParams({
+    response_type: 'code', client_id, redirect_uri: redirect, state: 's',
+    code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256',
+  })}`);
+  await expect(page.getByRole('heading', { name: `Connect to ${NAME[testInfo.project.name]}` })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(axe.violations).toEqual([]);
+  const back = page.waitForRequest((r) => r.url().startsWith(redirect));
+  await page.getByRole('button', { name: 'Allow' }).click();
+  expect(new URL((await back).url()).searchParams.get('code')).toBeTruthy();
+});

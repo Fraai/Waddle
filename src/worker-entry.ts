@@ -1,5 +1,6 @@
 import { handle } from '@astrojs/cloudflare/handler';
 import { runNotificationSweep } from './lib/notify-sweep';
+import { withOAuth } from './lib/oauth';
 
 // Opt-in: the URL comes from the deployment's own config, so a self-hosted copy
 // never sends its DASH_TOKEN anywhere it didn't choose.
@@ -21,7 +22,11 @@ async function pingDashUptime({ DASH_UPTIME_URL: url, DASH_TOKEN: token }: { DAS
 // MCP_TOKEN, ...), VAPID_PUBLIC_KEY etc. are set via `wrangler secret put`
 // and never appear in the generated worker-configuration.d.ts.
 export default {
-  fetch: handle,
+  // OAuth for /api/mcp needs a KV binding; without one the app runs as before.
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const astro = () => handle(request as Parameters<typeof handle>[0], env, ctx);
+    return (env as { OAUTH_KV?: KVNamespace }).OAUTH_KV ? withOAuth(request, env, ctx, astro) : astro();
+  },
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // A dashboard's uptime check can borrow this cron (free accounts have few triggers).
     if (new Date(event.scheduledTime).getUTCMinutes() % 15 === 0) ctx.waitUntil(pingDashUptime(env as unknown as Parameters<typeof pingDashUptime>[0]));

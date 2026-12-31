@@ -38,9 +38,9 @@ Claude calls `create_project`, then `create_section` and `create_task` to fill i
 </details>
 
 <details>
-<summary>⚙️ Connect it (Claude Code or Desktop)</summary>
+<summary>⚙️ Connect it (claude.ai, Claude Code or Desktop)</summary>
 
-Set the `MCP_TOKEN` and `MCP_USER_EMAIL` secrets, sign in once in the browser, then add:
+In claude.ai, add a custom connector with `https://<your-domain>/api/mcp` as its URL, then sign in and click Allow (needs the `OAUTH_KV` namespace from the setup steps). For Claude Code or Desktop with a fixed token instead: set the `MCP_TOKEN` and `MCP_USER_EMAIL` secrets, sign in once in the browser, then add:
 
 ```json
 {
@@ -56,7 +56,7 @@ Set the `MCP_TOKEN` and `MCP_USER_EMAIL` secrets, sign in once in the browser, t
 
 ## Why this instead of Todoist/Things/Linear's task view
 
-- **It's an MCP server first.** `/api/mcp` exposes the same tasks to Claude Code, Claude Desktop, or a custom connector, which can list, create, and complete them. Ask Claude what's due today, or have it file a task mid-conversation, without switching apps. No other open-source todo app does this natively.
+- **It's an MCP server first.** `/api/mcp` exposes the same tasks to Claude Code, Claude Desktop, or a custom connector, which can list, create, edit, and complete them. Ask Claude what's due today, or have it file a task mid-conversation, without switching apps. No other open-source todo app does this natively.
 - **You own the data.** Cloudflare D1 in your own account, not a third party's database.
 - **It's not a toy.** Recurring tasks, real Web Push notifications (works with the app fully closed), drag-and-drop, subtasks, and a statistics page with a GitHub-style completion heatmap. These are the things a team actually asks for after a week of daily use, not launch-day extras.
 
@@ -65,7 +65,7 @@ Set the `MCP_TOKEN` and `MCP_USER_EMAIL` secrets, sign in once in the browser, t
 <details>
 <summary><b>🤖 Claude and MCP</b></summary>
 
-- **MCP server, not just a web UI.** `/api/mcp` gives Claude (Code, Desktop, or a custom connector) tools to list, create, and complete your tasks — ask what's due today or file one mid-conversation, no app-switching. See `CLAUDE.md` for the tool list and setup.
+- **MCP server, not just a web UI.** `/api/mcp` gives Claude (Code, Desktop, or a custom connector) tools to list, create, edit, and complete your tasks — ask what's due today or file one mid-conversation, no app-switching. See `CLAUDE.md` for the tool list and setup.
 </details>
 
 <details>
@@ -142,12 +142,13 @@ This app needs two Cloudflare resources under your own account (also free). Star
 cp wrangler.example.toml wrangler.toml
 npx wrangler d1 create todo-app
 npx wrangler kv namespace create SESSION
+npx wrangler kv namespace create OAUTH_KV   # optional: sign-in for MCP clients
 ```
 
 - **D1** is Cloudflare's hosted SQL database (think "free hosted SQLite"). Every project and task lives here.
-- **KV** is a simple key-value store, used only to remember who's logged in.
+- **KV** is a simple key-value store: `SESSION` remembers who's logged in, `OAUTH_KV` holds the sign-ins of MCP clients. Skip the second one by deleting its block from `wrangler.toml`.
 
-Each command prints a block of TOML like this. Copy the `database_id` (from the first command) and `id` (from the second) into `wrangler.toml`, replacing the placeholders on those same lines:
+Each command prints a block of TOML like this. Copy the `database_id` (from the first command) and each `id` (from the others) into `wrangler.toml`, replacing the placeholders on those same lines:
 
 ```toml
 database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"   # from `wrangler d1 create`

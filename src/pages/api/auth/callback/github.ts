@@ -18,5 +18,5 @@ export const GET: APIRoute = async ({ request }) => {
     return Response.redirect(`${url.origin}/auth/error?reason=exchange`, 302);
   }
 
-  return completeOAuthLogin(env.DB, env.JWT_SECRET, env.ALLOWED_EMAIL_DOMAIN, url.origin, profile);
+  return completeOAuthLogin(env.DB, env.JWT_SECRET, env.ALLOWED_EMAIL_DOMAIN, url.origin, profile, request.headers.get('cookie'));
 };

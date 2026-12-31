@@ -298,14 +298,17 @@ export function checkOAuthState(request: Request): { code: string } | null {
 // which provider proved the email address.
 export async function completeOAuthLogin(
   db: D1Database, jwtSecret: string, allowedDomain: string, origin: string, profile: OAuthProfile,
+  cookieHeader: string | null = null,
 ): Promise<Response> {
   if (!isAllowedEmail(profile.email, allowedDomain)) {
     return Response.redirect(`${origin}/auth/error?reason=domain`, 302);
   }
   const user = await provisionUser(db, profile.email, profile.name);
   const token = await signJWT({ sub: String(user.id), email: user.email, name: user.name }, jwtSecret);
-  return new Response(null, {
-    status: 302,
-    headers: { Location: `${origin}/app/today`, 'Set-Cookie': makeAuthCookie(token) },
-  });
+  // Signing in from the MCP consent page goes back there; nowhere else is accepted.
+  const returnTo = parseCookies(cookieHeader)['return-to'];
+  const path = returnTo?.startsWith('/authorize?') ? returnTo : '/app/today';
+  const headers = new Headers({ Location: `${origin}${path}`, 'Set-Cookie': makeAuthCookie(token) });
+  if (returnTo) headers.append('Set-Cookie', 'return-to=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Secure');
+  return new Response(null, { status: 302, headers });
 }
