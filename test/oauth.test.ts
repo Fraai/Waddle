@@ -107,6 +107,14 @@ describe('OAuth for /api/mcp', () => {
     expect(await db.listOpenDatedTasks(env.DB, user.id)).toEqual([]);
   });
 
+  it('marks which tools only read and which destroy', async () => {
+    await provisionUser(env.DB, 'owner@example.com', null);
+    const body = await (await rpc('test-mcp-token', 'tools/list')).json() as any;
+    const named = (hint: string) => body.result.tools.filter((t: any) => t.annotations?.[hint]).map((t: any) => t.name).sort();
+    expect(named('readOnlyHint')).toEqual(['list_project_tasks', 'list_projects', 'list_today', 'list_upcoming']);
+    expect(named('destructiveHint')).toEqual(['delete_task']);
+  });
+
   it('still accepts MCP_TOKEN', async () => {
     await provisionUser(env.DB, 'owner@example.com', null);
     const projects = await tool('test-mcp-token', 'list_projects');
