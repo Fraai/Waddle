@@ -4,11 +4,12 @@ import { env } from 'cloudflare:workers';
 import { parseCookies, verifyJWT } from './utils/auth';
 
 function securityHeaders(response: Response, nonce: string): Response {
-  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('Referrer-Policy', 'same-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-  response.headers.set('Content-Security-Policy', [
+  const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'same-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  headers.set('Content-Security-Policy', [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline'",
@@ -18,7 +19,11 @@ function securityHeaders(response: Response, nonce: string): Response {
     "form-action 'self'",
     "frame-ancestors 'none'",
   ].join('; '));
-  return response;
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {

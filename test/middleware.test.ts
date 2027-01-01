@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { onRequest } from '../src/middleware';
 import { signJWT, makeAuthCookie } from '../src/utils/auth';
 import { env } from 'cloudflare:test';
+import { GET as githubCallback } from '../src/pages/api/auth/callback/github';
 
 function makeContext(url: string, cookie?: string) {
   const request = new Request(url, cookie ? { headers: { cookie } } : undefined);
@@ -52,6 +53,55 @@ describe('auth middleware', () => {
     const context = makeContext('https://todo.example.com/login');
     const next = vi.fn().mockResolvedValue(new Response('ok'));
     const response = await onRequest(context as any, next);
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+  });
+
+  it('preserves immutable redirect headers when the GitHub callback has no state', async () => {
+    const request = new Request('https://todo.example.com/api/auth/callback/github');
+    const context = { request, locals: {} as any };
+    const response = await onRequest(context as any, async () => (githubCallback as any)({ request }));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('https://todo.example.com/auth/error?reason=state');
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+
+  it('sets security headers while preserving normal response headers and body', async () => {
+    const context = makeContext('https://todo.example.com/login');
+    const next = vi.fn().mockResolvedValue(new Response('ok', {
+      status: 201,
+      headers: { 'Set-Cookie': 'session=abc; Path=/', 'X-Custom': 'keep' },
+    }));
+
+    const response = await onRequest(context as any, next);
+
+    expect(response.status).toBe(201);
+    expect(await response.text()).toBe('ok');
+    expect(response.headers.get('Set-Cookie')).toBe('session=abc; Path=/');
+    expect(response.headers.get('X-Custom')).toBe('keep');
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Referrer-Policy')).toBe('same-origin');
+    expect(response.headers.get('Permissions-Policy')).toBe('camera=(), microphone=(), geolocation=(), payment=()');
+    expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'self'");
+  });
+
+  it('preserves redirect status, Location, and Set-Cookie headers', async () => {
+    const context = makeContext('https://todo.example.com/login');
+    const next = vi.fn().mockResolvedValue(new Response(null, {
+      status: 302,
+      headers: {
+        Location: '/app/today',
+        'Set-Cookie': 'auth-token=abc; HttpOnly; SameSite=Lax; Path=/; Secure',
+      },
+    }));
+
+    const response = await onRequest(context as any, next);
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('Location')).toBe('/app/today');
+    expect(response.headers.get('Set-Cookie')).toContain('auth-token=abc');
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 });
