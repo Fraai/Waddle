@@ -13,7 +13,7 @@ A self-hosted Todoist alternative that talks to Claude natively: task management
 
 ![Statistics page: streaks, a GitHub-style activity heatmap, and day/hour breakdowns](docs/screenshot.png)
 
-Astro SSR on Cloudflare Workers, D1 for storage, Google/GitHub/Microsoft SSO restricted to one domain of your choosing (no forking required, see below). Runs comfortably on Cloudflare's free tier for a small team, so self-hosting costs $0 where a per-seat SaaS plan doesn't.
+Astro SSR on Cloudflare Workers, D1 for storage, GitHub OAuth (with optional Google/Microsoft providers) restricted to one domain of your choosing (no forking required, see below). Runs comfortably on Cloudflare's free tier for a small team, so self-hosting costs $0 where a per-seat SaaS plan doesn't.
 
 ## Try it with Claude
 
@@ -99,7 +99,7 @@ flowchart LR
     B[Browser / installed app] --> W[Cloudflare Worker<br>Astro SSR]
     C[Claude] -- MCP --> W
     W --> D[(D1 database)]
-    W -- sign in --> O[Google / GitHub / Microsoft]
+    W -- sign in --> O[GitHub OAuth<br/>Google / Microsoft optional]
     T[Cron, every 5 min] --> W
     W -- Web Push --> B
 ```
@@ -113,7 +113,7 @@ No prior Cloudflare experience needed: every piece is explained as you hit it. A
 
 **What you'll need**, all free:
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up). This is where the app actually runs (Cloudflare Workers is their serverless hosting; think "Vercel/Netlify, but also gives you a free database").
-- A [Google Cloud](https://console.cloud.google.com) account, only used to create the "Sign in with Google" credential, nothing else.
+- A [GitHub](https://github.com) account, used to create the OAuth App for browser sign-in. Google Cloud and Azure accounts are only needed if you opt into those optional providers.
 - Node.js 22+ installed locally.
 
 ### 1. Get the code and log in to Cloudflare
@@ -163,17 +163,17 @@ Also change `name` at the top of `wrangler.toml` to whatever you want your Worke
 <details>
 <summary>Show steps</summary>
 
-Google is required; GitHub and Microsoft are optional extra sign-in buttons. Set up only what you want to offer, using your actual `workers.dev` URL from step 2 wherever you see `<your-app>`.
+GitHub OAuth is required for browser sign-in in the GitHub-only deployment. Google and Microsoft are optional additional providers and are omitted unless you configure them. Use your actual `workers.dev` URL from step 2 wherever you see `<your-app>`.
 
-**Google**: in [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create a project if you don't have one, then **Create Credentials → OAuth client ID → Application type: Web application**. Add these under "Authorized redirect URIs":
+**GitHub (required)**: in GitHub → Settings → Developer settings → OAuth Apps → New OAuth App, set the Authorization callback URL to `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/github`. The callback path is `/api/auth/callback/github`, i.e. `${origin}/api/auth/callback/github` relative to the deployment origin.
+
+**Google (optional, omitted for this deployment)**: in [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create a project if you don't have one, then **Create Credentials → OAuth client ID → Application type: Web application**. Add these under "Authorized redirect URIs":
 - `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback`
 - `http://localhost:4321/api/auth/callback`
 
-**GitHub** (optional): in GitHub → Settings → Developer settings → OAuth Apps → New OAuth App, set the callback URL to `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/github`.
-
 **Microsoft** (optional): in the Azure Portal → Entra ID → App registrations → New registration, add a Web redirect URI: `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/microsoft`. Also set `AUTH_MICROSOFT_TENANT` to your own tenant ID (the "Directory (tenant) ID" on the app registration); without it the Microsoft button stays off.
 
-Each one gives you a client ID and client secret, needed in the next step.
+Each configured provider gives you a client ID and client secret, needed in the next step.
 
 </details>
 
@@ -182,20 +182,20 @@ Each one gives you a client ID and client secret, needed in the next step.
 <details>
 <summary>Show steps</summary>
 
-Copy `.env.example` to `.dev.vars` and fill in real values: the Google client ID/secret from step 3, a random 32+ character string for `JWT_SECRET`, and your own email's domain for `ALLOWED_EMAIL_DOMAIN` (this is what restricts sign-in to your organization, for every provider). Add `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` and/or `AUTH_MICROSOFT_ID`/`AUTH_MICROSOFT_SECRET` only if you set those up in step 3; leaving a pair unset just hides that provider's button. See the comments in that file and `CLAUDE.md` for what everything else does; most of it is optional.
+Copy `.env.example` to `.dev.vars` and fill in the required GitHub-only values: a random 32+ character string for `JWT_SECRET`, your own email's domain for `ALLOWED_EMAIL_DOMAIN` (this is what restricts sign-in to your organization, for every provider), and the GitHub client ID/secret from step 3 as `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`. Google credentials are not required for this deployment and are omitted from `.env.example`; optional Google/Microsoft values are commented out if you want to enable them later. See the comments in that file and `CLAUDE.md` for what everything else does; most of it is optional.
 
 `.dev.vars` only covers your local machine. For the live deployment, push each one individually. This prompts you to paste the value; it doesn't take it as a command argument:
 ```bash
 npx wrangler secret put JWT_SECRET
-npx wrangler secret put AUTH_GOOGLE_ID
-npx wrangler secret put AUTH_GOOGLE_SECRET
 npx wrangler secret put ALLOWED_EMAIL_DOMAIN
-# Optional, only if you set up GitHub and/or Microsoft sign-in:
 npx wrangler secret put AUTH_GITHUB_ID
 npx wrangler secret put AUTH_GITHUB_SECRET
-npx wrangler secret put AUTH_MICROSOFT_ID
-npx wrangler secret put AUTH_MICROSOFT_SECRET
-npx wrangler secret put AUTH_MICROSOFT_TENANT
+# Optional, only if you enable Google and/or Microsoft sign-in:
+# npx wrangler secret put AUTH_GOOGLE_ID
+# npx wrangler secret put AUTH_GOOGLE_SECRET
+# npx wrangler secret put AUTH_MICROSOFT_ID
+# npx wrangler secret put AUTH_MICROSOFT_SECRET
+# npx wrangler secret put AUTH_MICROSOFT_TENANT
 ```
 
 </details>
