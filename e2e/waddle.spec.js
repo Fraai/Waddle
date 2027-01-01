@@ -27,13 +27,22 @@ async function check(page, name, testInfo) {
   }
 }
 
-test('sign in', async ({ page }, testInfo) => {
+test('sign in', async ({ page, request }, testInfo) => {
   await page.goto('/app/today');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page).toHaveTitle(`Sign in · ${NAME[testInfo.project.name]}`);
+  await expect(page.getByRole('link', { name: 'Sign in with GitHub' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveCount(0);
+  expect((await request.get('/api/auth/google')).status()).toBe(404);
   await check(page, 'login', testInfo);
   await page.goto('/auth/error?reason=domain');
   await check(page, 'login-error', testInfo);
+});
+
+test('health check', async ({ request }) => {
+  const response = await request.get('/health');
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: 'ok' });
 });
 
 test('the lists', async ({ page, context, baseURL }, testInfo) => {

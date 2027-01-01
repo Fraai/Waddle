@@ -25,6 +25,8 @@ export default defineConfig(async () => {
             MCP_TOKEN: 'test-mcp-token',
             MCP_USER_EMAIL: 'owner@example.com',
             ALLOWED_EMAIL_DOMAIN: 'example.com',
+            AUTH_GITHUB_ID: 'test-github-client-id',
+            AUTH_GITHUB_SECRET: 'test-github-client-secret',
           },
         },
       }),

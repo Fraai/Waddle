@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 
 const PORTS = { waddle: 8796, fraai: 8797 };
 const serve = (name, port, extra = '') => ({
-  command: `rm -rf .wrangler/e2e-${name} && npx wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e-${name} && npx wrangler d1 execute DB --local --persist-to .wrangler/e2e-${name} --file e2e/seed.sql && npx wrangler dev -c dist/server/wrangler.json --port ${port} --inspector-port ${port + 1000} --persist-to .wrangler/e2e-${name} --var JWT_SECRET:e2e-only-secret-of-32-characters-or-more --var ALLOWED_EMAIL_DOMAIN:example.com ${extra}`,
+  command: `node -e "require('node:fs').rmSync('.wrangler/e2e-${name}', { recursive: true, force: true })" && npx wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e-${name} && npx wrangler d1 execute DB --local --persist-to .wrangler/e2e-${name} --file e2e/seed.sql && npx wrangler dev -c dist/server/wrangler.json --port ${port} --inspector-port ${port + 1000} --persist-to .wrangler/e2e-${name} --var JWT_SECRET:e2e-only-secret-of-32-characters-or-more --var ALLOWED_EMAIL_DOMAIN:example.com --var AUTH_GITHUB_ID:e2e-github-id --var AUTH_GITHUB_SECRET:e2e-github-secret ${extra}`,
   url: `http://localhost:${port}/login`,
   timeout: 120_000,
   reuseExistingServer: false,

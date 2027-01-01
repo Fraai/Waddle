@@ -131,24 +131,23 @@ npx wrangler login   # opens your browser to connect this CLI to your Cloudflare
 
 </details>
 
-### 2. Create your own database and session store
+### 2. Create your own database
 
 <details>
 <summary>Show steps</summary>
 
-This app needs two Cloudflare resources under your own account (also free). Start from the example config, then create them:
+This app needs one required Cloudflare resource under your own account (also free), plus an optional KV namespace for MCP sign-in. Start from the example config, then create them:
 
 ```bash
 cp wrangler.example.toml wrangler.toml
 npx wrangler d1 create todo-app
-npx wrangler kv namespace create SESSION
 npx wrangler kv namespace create OAUTH_KV   # optional: sign-in for MCP clients
 ```
 
 - **D1** is Cloudflare's hosted SQL database (think "free hosted SQLite"). Every project and task lives here.
-- **KV** is a simple key-value store: `SESSION` remembers who's logged in, `OAUTH_KV` holds the sign-ins of MCP clients. Skip the second one by deleting its block from `wrangler.toml`.
+- **KV** is a simple key-value store: `OAUTH_KV` holds the sign-ins of MCP clients. Skip it by deleting its block from `wrangler.toml`; browser login uses signed JWT cookies and needs no KV.
 
-Each command prints a block of TOML like this. Copy the `database_id` (from the first command) and each `id` (from the others) into `wrangler.toml`, replacing the placeholders on those same lines:
+Each command prints a block of TOML like this. Copy the `database_id` (from the first command) and the optional `id` (from the KV command) into `wrangler.toml`, replacing the placeholders on those same lines:
 
 ```toml
 database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"   # from `wrangler d1 create`

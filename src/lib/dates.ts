@@ -51,10 +51,10 @@ export function groupUpcoming(tasks: Task[], today: string): UpcomingGroup[] {
 // Rolling, not calendar-anchored — always starts today, unlike a Mon-Sun
 // week — so it reads the same regardless of which day you open it.
 export function getWeekDates(today: string): string[] {
-  const start = new Date(`${today}T00:00:00`);
+  const start = new Date(`${today}T00:00:00Z`);
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
-    d.setDate(d.getDate() + i);
+    d.setUTCDate(d.getUTCDate() + i);
     return d.toISOString().slice(0, 10);
   });
 }

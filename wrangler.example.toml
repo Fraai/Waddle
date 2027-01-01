@@ -1,5 +1,5 @@
 # Copy to wrangler.toml (gitignored) and fill in your own `name`, `database_id`
-# and KV `id` — see README.md's "Deploying your own instance".
+# and optional KV `id` — see README.md's "Deploying your own instance".
 #
 # No custom domain is configured here on purpose — `npm run deploy` gives a free
 # workers.dev URL. To bind your own domain, set WORKER_DOMAIN at deploy time,
@@ -18,10 +18,6 @@ binding = "DB"
 database_name = "waddle"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
-
-[[kv_namespaces]]
-binding = "SESSION"
-id = "00000000000000000000000000000000"
 
 # Optional: lets MCP clients such as claude.ai connect with a sign-in (OAuth)
 # instead of MCP_TOKEN. Remove to turn that off.
