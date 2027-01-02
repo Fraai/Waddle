@@ -70,12 +70,12 @@ describe('OAuth for /api/mcp', () => {
     const res = await send(path);
     expect(res.headers.get('location')).toBe('/login');
     const returnTo = res.headers.get('set-cookie')!.split(';')[0];
-    const signedIn = await completeOAuthLogin(env.DB, env.JWT_SECRET, 'example.com', origin, { email: 'back@example.com', name: null }, returnTo);
+    const signedIn = await completeOAuthLogin(env.DB, env.JWT_SECRET, env.ALLOWED_EMAILS, origin, { email: 'back@example.com', name: null }, returnTo);
     expect(signedIn.headers.get('location')).toBe(origin + path);
   });
 
   it('ignores a return address that is not the consent page', async () => {
-    const res = await completeOAuthLogin(env.DB, env.JWT_SECRET, 'example.com', origin, { email: 'x@example.com', name: null }, `return-to=${encodeURIComponent('//evil.example')}`);
+    const res = await completeOAuthLogin(env.DB, env.JWT_SECRET, env.ALLOWED_EMAILS, origin, { email: 'owner@example.com', name: null }, `return-to=${encodeURIComponent('//evil.example')}`);
     expect(res.headers.get('location')).toBe(`${origin}/app/today`);
   });
 

@@ -5,7 +5,7 @@ Self-hosted Todoist alternative for one team, "Waddle". Astro SSR on Cloudflare 
 ## What this app is
 
 - **Internal only** — no public registration.
-- **GitHub, Google, and Microsoft SSO** — all restricted to one domain, set via the `ALLOWED_EMAIL_DOMAIN` secret; the domain check is the real gate for every provider, not just a consent-screen hint. Non-allowed domains are rejected at each provider's callback with a redirect to `/auth/error?reason=domain`; see `src/utils/auth.ts`'s `isAllowedEmail`. GitHub OAuth is the required browser auth path for the selected GitHub-only deployment; Google and Microsoft remain optional additional providers (Google is omitted here). `login.astro` only shows a provider's button when its credentials are configured. See "OAuth setup" below.
+- **GitHub, Google, and Microsoft SSO** — all restricted to an exact email allowlist, set via the `ALLOWED_EMAILS` secret (comma-separated addresses); this exact check is the real gate for every provider, not just a consent-screen hint. Non-allowed emails are rejected at each provider's callback with a redirect to `/auth/error?reason=domain`; see `src/utils/auth.ts`'s `isAllowedEmail`. Missing or empty config fails closed. GitHub OAuth is the required browser auth path for the selected GitHub-only deployment; Google and Microsoft remain optional additional providers (Google is omitted here). `login.astro` only shows a provider's button when its credentials are configured. See "OAuth setup" below.
 - **Statistics** — `/app/stats` computes streaks, a GitHub-style completion heatmap, and breakdowns by weekday/hour/project/priority/work-vs-private, all server-side from every task the user has ever created (`lib/stats.ts`, unit tested). No client JS, no new dependencies.
 - **Personal, per-user data** — every user has their own projects/sections/tasks. No sharing, no assignment, no cross-user visibility. Every user gets an auto-created, un-renameable, un-deletable "Inbox" project on first login.
 - **Responsive down to phone width** — sidebar collapses into a hamburger-triggered drawer below 768px (CSS-only, via a `peer`-checked checkbox in `AppLayout.astro`; no JS). At 768px+, the sidebar can also be manually collapsed (⌘B, or the toggle buttons) — a separate, JS/localStorage-backed preference (`sidebar.ts` + the `data-sidebar-collapsed` attribute set on `<html>`), independent of the mobile drawer. English UI, no labels.
@@ -36,7 +36,7 @@ Self-hosted Todoist alternative for one team, "Waddle". Astro SSR on Cloudflare 
 | Secret | Purpose |
 |---|---|
 | `JWT_SECRET` | HS256 JWT signing (min 32 chars) |
-| `ALLOWED_EMAIL_DOMAIN` | Domain allowed to sign in via any provider (no `@`, e.g. `example.com`) |
+| `ALLOWED_EMAILS` | Exact email addresses allowed to sign in via any provider, comma-separated (e.g. `you@example.com,other@example.com`); missing or empty fails closed |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth App credentials — required for browser sign-in in the GitHub-only deployment |
 | `APP_TAGLINE` | Subtitle under the app name on the sign-in page — optional, defaults to "The internal task list for your team." (`login.astro`) |
 | `BRAND` | Optional. `fraai` gives Fraai Agency's own install the Fraai design (name "Fraai Todo", dark, its mark): `src/lib/brand.ts`, `src/styles/brand-fraai.css`, `public/fraai/`. Unset = Waddle and its duck. The Fraai name and mark are not for other installs. |
@@ -125,7 +125,7 @@ After any `package.json` change, regenerate the lockfile with a full wipe (`rm -
 
 - `src/middleware.ts` — JWT verification, route guard for `/app/*`, security response headers (CSP with a per-request nonce, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`)
 - `src/layouts/AppLayout.astro` — the sidebar shell every `/app/*` page renders into. Takes an optional `projects` prop — every current page already fetches its own project list for its own rendering, so it passes that straight through instead of making AppLayout query D1 a second time for the same rows. A new page should do the same (pass `projects={projects}`) rather than let AppLayout fall back to fetching it itself.
-- `src/utils/auth.ts` — Google/GitHub/Microsoft OAuth helpers, JWT sign/verify, domain allowlist (`isAllowedEmail`, checked against `ALLOWED_EMAIL_DOMAIN`), plus the shared `checkOAuthState`/`completeOAuthLogin` every provider's callback route calls into
+- `src/utils/auth.ts` — Google/GitHub/Microsoft OAuth helpers, JWT sign/verify, exact email allowlist (`isAllowedEmail`, checked against `ALLOWED_EMAILS`), plus the shared `checkOAuthState`/`completeOAuthLogin` every provider's callback route calls into
 - `src/pages/api/auth/{google,github,microsoft}.ts` + `src/pages/api/auth/callback.ts` (Google) / `callback/{github,microsoft}.ts` — one initiate + one callback route per provider; Google's routes keep their original (non-nested) paths because existing OAuth apps already register that redirect URI, new providers use `/api/auth/callback/<provider>`
 - `src/lib/users.ts` — user + inbox-project auto-provisioning on login
 - `src/lib/db.ts` — all project/section/task queries, scoped to the acting user

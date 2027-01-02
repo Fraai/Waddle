@@ -96,9 +96,6 @@ export function clearAuthCookie(): string {
   return `auth-token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Secure`;
 }
 
-// The org's Google Workspace domain (e.g. "example.com", no "@") — set via
-// the ALLOWED_EMAIL_DOMAIN secret, not hardcoded, so this is deployable for
-// any organization without forking the code.
 // Constant-time string compare for bearer tokens (MCP_TOKEN, DASH_TOKEN).
 export function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -107,13 +104,18 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function isAllowedEmail(email: string, allowedDomain: string): boolean {
-  const e = email.trim().toLowerCase();
-  return e.endsWith(`@${allowedDomain.trim().toLowerCase()}`);
+export function isAllowedEmail(email: string, allowedEmails: string | undefined): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !allowedEmails) return false;
+  return allowedEmails
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(normalized);
 }
 
 export function getGoogleAuthUrl(
-  clientId: string, redirectUri: string, state: string, allowedDomain: string,
+  clientId: string, redirectUri: string, state: string,
 ): string {
   const params = new URLSearchParams({
     client_id: clientId,
@@ -121,10 +123,6 @@ export function getGoogleAuthUrl(
     response_type: 'code',
     scope: 'openid email profile',
     state,
-    // Just a UI hint (pre-fills/restricts the account chooser) — the real
-    // enforcement is isAllowedEmail on the callback, since this can be
-    // bypassed client-side.
-    hd: allowedDomain,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
 }
@@ -212,8 +210,8 @@ export async function exchangeGitHubCode(
   if (!userRes.ok || !emailsRes.ok) return null;
   const user = (await userRes.json()) as { name: string | null };
   const emails = (await emailsRes.json()) as { email: string; primary: boolean; verified: boolean }[];
-  // The domain allowlist check downstream is the real gate — this just picks
-  // which of the account's emails to check it against.
+  // The exact email allowlist check downstream is the real gate — this just
+  // picks which of the account's emails to check it against.
   const primary = emails.find((e) => e.primary && e.verified);
   if (!primary) return null;
   return { email: primary.email, name: user.name };
@@ -293,14 +291,14 @@ export function checkOAuthState(request: Request): { code: string } | null {
   return { code };
 }
 
-// The shared tail of every provider's callback: gate by domain, provision
+// The shared tail of every provider's callback: gate by exact email, provision
 // the user, and hand back a signed-in redirect — identical regardless of
 // which provider proved the email address.
 export async function completeOAuthLogin(
-  db: D1Database, jwtSecret: string, allowedDomain: string, origin: string, profile: OAuthProfile,
+  db: D1Database, jwtSecret: string, allowedEmails: string | undefined, origin: string, profile: OAuthProfile,
   cookieHeader: string | null = null,
 ): Promise<Response> {
-  if (!isAllowedEmail(profile.email, allowedDomain)) {
+  if (!isAllowedEmail(profile.email, allowedEmails)) {
     return Response.redirect(`${origin}/auth/error?reason=domain`, 302);
   }
   const user = await provisionUser(db, profile.email, profile.name);

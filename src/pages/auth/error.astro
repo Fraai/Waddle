@@ -7,7 +7,7 @@ const reason = Astro.url.searchParams.get('reason') ?? 'unknown';
 const messages: Record<string, string> = {
   state: 'Sign-in expired, please try again.',
   exchange: 'Could not verify your Google account, please try again.',
-  domain: `Only @${env.ALLOWED_EMAIL_DOMAIN} accounts can sign in.`,
+  domain: 'Your email address is not on the sign-in allowlist.',
   unknown: 'Something went wrong signing you in.',
 };
 ---

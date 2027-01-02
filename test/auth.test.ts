@@ -65,16 +65,32 @@ describe('cookie helpers', () => {
 });
 
 describe('isAllowedEmail', () => {
-  it('allows addresses on the configured domain', () => {
-    expect(isAllowedEmail('sam@example.com', 'example.com')).toBe(true);
+  it('allows an exact configured email', () => {
+    expect(isAllowedEmail('sam@example.com', 'sam@example.com')).toBe(true);
   });
 
-  it('is case-insensitive on both the email and the configured domain', () => {
-    expect(isAllowedEmail('Sam@Example.Com', 'EXAMPLE.COM')).toBe(true);
+  it('normalizes whitespace and case on both the email and configured entries', () => {
+    expect(isAllowedEmail('  Sam@Example.Com  ', ' OTHER@example.com , SAM@EXAMPLE.COM ')).toBe(true);
   });
 
-  it('rejects other domains', () => {
-    expect(isAllowedEmail('sam@gmail.com', 'example.com')).toBe(false);
+  it('allows any of multiple configured emails', () => {
+    expect(isAllowedEmail('owner@example.com', 'sam@example.com, owner@example.com')).toBe(true);
+  });
+
+  it('rejects same-domain addresses that are not listed', () => {
+    expect(isAllowedEmail('other@example.com', 'sam@example.com')).toBe(false);
+  });
+
+  it('rejects domain strings and substring matches', () => {
+    for (const configured of ['example.com', '@example.com', 'sam@example.com.evil.com', 'not-sam@example.com']) {
+      expect(isAllowedEmail('sam@example.com', configured)).toBe(false);
+    }
+  });
+
+  it('fails closed on missing or empty config', () => {
+    for (const configured of [undefined, '', '   ', ' , , ']) {
+      expect(isAllowedEmail('sam@example.com', configured)).toBe(false);
+    }
   });
 });
 
@@ -84,14 +100,14 @@ import { vi, afterEach } from 'vitest';
 describe('getGoogleAuthUrl', () => {
   it('builds a Google OAuth consent URL with the given params', () => {
     const url = new URL(getGoogleAuthUrl(
-      'client-id', 'https://todo.example.com/api/auth/callback', 'state-123', 'example.com',
+      'client-id', 'https://todo.example.com/api/auth/callback', 'state-123',
     ));
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
     expect(url.searchParams.get('client_id')).toBe('client-id');
     expect(url.searchParams.get('redirect_uri')).toBe('https://todo.example.com/api/auth/callback');
     expect(url.searchParams.get('state')).toBe('state-123');
     expect(url.searchParams.get('scope')).toBe('openid email profile');
-    expect(url.searchParams.get('hd')).toBe('example.com');
+    expect(url.searchParams.get('hd')).toBeNull();
   });
 });
 
@@ -287,9 +303,17 @@ describe('checkOAuthState', () => {
 });
 
 describe('completeOAuthLogin', () => {
-  it('rejects a profile outside the allowed domain without provisioning a user', async () => {
+  it('rejects a profile outside the exact allowlist without provisioning a user', async () => {
     const res = await completeOAuthLogin(
-      env.DB, 'a'.repeat(32), 'example.com', 'https://todo.example.com', { email: 'sam@gmail.com', name: 'Sam' },
+      env.DB, 'a'.repeat(32), 'sam@example.com', 'https://todo.example.com', { email: 'other@example.com', name: 'Sam' },
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('https://todo.example.com/auth/error?reason=domain');
+  });
+
+  it('fails closed when the allowlist is missing', async () => {
+    const res = await completeOAuthLogin(
+      env.DB, 'a'.repeat(32), undefined, 'https://todo.example.com', { email: 'sam@example.com', name: 'Sam' },
     );
     expect(res.status).toBe(302);
     expect(res.headers.get('Location')).toBe('https://todo.example.com/auth/error?reason=domain');
@@ -297,7 +321,7 @@ describe('completeOAuthLogin', () => {
 
   it('provisions the user and returns a signed-in redirect with an auth cookie', async () => {
     const res = await completeOAuthLogin(
-      env.DB, 'a'.repeat(32), 'example.com', 'https://todo.example.com',
+      env.DB, 'a'.repeat(32), ' Sam@Example.com , multiprovider@example.com ', 'https://todo.example.com',
       { email: 'multiprovider@example.com', name: 'Sam' },
     );
     expect(res.status).toBe(302);

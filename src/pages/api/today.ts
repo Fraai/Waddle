@@ -24,7 +24,7 @@ function denied(request: Request): Response | null {
 
 const cleanEmail = (raw: unknown) => {
   const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  return email && isAllowedEmail(email, env.ALLOWED_EMAIL_DOMAIN) ? email : null;
+  return email && isAllowedEmail(email, env.ALLOWED_EMAILS) ? email : null;
 };
 
 export const GET: APIRoute = async ({ request, url }) => {

@@ -165,7 +165,7 @@ Also change `name` at the top of `wrangler.toml` to whatever you want your Worke
 
 GitHub OAuth is required for browser sign-in in the GitHub-only deployment. Google and Microsoft are optional additional providers and are omitted unless you configure them. Use your actual `workers.dev` URL from step 2 wherever you see `<your-app>`.
 
-**GitHub (required)**: in GitHub → Settings → Developer settings → OAuth Apps → New OAuth App, set the Authorization callback URL to `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback/github`. The callback path is `/api/auth/callback/github`, i.e. `${origin}/api/auth/callback/github` relative to the deployment origin.
+**GitHub (required)**: in GitHub → Settings → Developer settings → OAuth Apps → New OAuth App, set the Homepage URL to `https://<your-domain>` and the Authorization callback URL to `https://<your-domain>/api/auth/callback/github`. The callback path is `/api/auth/callback/github`, i.e. `${origin}/api/auth/callback/github` relative to the deployment origin.
 
 **Google (optional, omitted for this deployment)**: in [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create a project if you don't have one, then **Create Credentials → OAuth client ID → Application type: Web application**. Add these under "Authorized redirect URIs":
 - `https://<your-app>.<your-subdomain>.workers.dev/api/auth/callback`
@@ -182,12 +182,12 @@ Each configured provider gives you a client ID and client secret, needed in the 
 <details>
 <summary>Show steps</summary>
 
-Copy `.env.example` to `.dev.vars` and fill in the required GitHub-only values: a random 32+ character string for `JWT_SECRET`, your own email's domain for `ALLOWED_EMAIL_DOMAIN` (this is what restricts sign-in to your organization, for every provider), and the GitHub client ID/secret from step 3 as `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`. Google credentials are not required for this deployment and are omitted from `.env.example`; optional Google/Microsoft values are commented out if you want to enable them later. See the comments in that file and `CLAUDE.md` for what everything else does; most of it is optional.
+Copy `.env.example` to `.dev.vars` and fill in the required GitHub-only values: a random 32+ character string for `JWT_SECRET`, the exact email addresses allowed to sign in (comma-separated) for `ALLOWED_EMAILS` (this is the server-side gate for every provider; missing or empty fails closed), and the GitHub client ID/secret from step 3 as `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`. Google credentials are not required for this deployment and are omitted from `.env.example`; optional Google/Microsoft values are commented out if you want to enable them later. See the comments in that file and `CLAUDE.md` for what everything else does; most of it is optional.
 
 `.dev.vars` only covers your local machine. For the live deployment, push each one individually. This prompts you to paste the value; it doesn't take it as a command argument:
 ```bash
 npx wrangler secret put JWT_SECRET
-npx wrangler secret put ALLOWED_EMAIL_DOMAIN
+npx wrangler secret put ALLOWED_EMAILS
 npx wrangler secret put AUTH_GITHUB_ID
 npx wrangler secret put AUTH_GITHUB_SECRET
 # Optional, only if you enable Google and/or Microsoft sign-in:

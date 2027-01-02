@@ -10,9 +10,13 @@ function call(email: string, token = 'test-dash-token') {
   return (GET as any)({ request, url }) as Promise<Response>;
 }
 
+const allowedEmails = env.ALLOWED_EMAILS.split(',').map((entry) => entry.trim().toLowerCase());
+let nextUser = 4;
+
 async function newUser() {
-  const email = `u-${crypto.randomUUID()}@example.com`;
-  const user = await env.DB.prepare('INSERT INTO users (email) VALUES (?) RETURNING id').bind(email).first<{ id: number }>();
+  const email = allowedEmails[nextUser++];
+  await env.DB.prepare('INSERT INTO users (email) VALUES (?) ON CONFLICT(email) DO NOTHING').bind(email).run();
+  const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>();
   const project = await db.createProject(env.DB, user!.id, 'P');
   return { email, id: user!.id, projectId: project.id };
 }
@@ -22,12 +26,13 @@ describe('GET /api/today (dash feed)', () => {
     expect((await call('a@example.com', 'nope')).status).toBe(401);
   });
 
-  it('rejects an email outside the allowed domain', async () => {
-    expect((await call('a@evil.com')).status).toBe(400);
+  it('rejects a same-domain email outside the exact allowlist', async () => {
+    expect((await call('a@example.com')).status).toBe(400);
+    expect((await call('example.com')).status).toBe(400);
   });
 
   it('returns empty lists for an unknown user', async () => {
-    const body = await (await call('nobody@example.com')).json() as any;
+    const body = await (await call('sam@example.com')).json() as any;
     expect(body.overdue).toEqual([]);
     expect(body.dueToday).toEqual([]);
   });
@@ -56,9 +61,10 @@ const doneAt = (id: number) => env.DB.prepare('SELECT done_at FROM tasks WHERE i
 
 describe('POST /api/today (complete from the dash)', () => {
   it('rejects a wrong token and a bad body', async () => {
-    expect((await post({ email: 'a@example.com', taskId: 1, done: true }, 'nope')).status).toBe(401);
-    expect((await post({ email: 'a@example.com', taskId: 'x', done: true })).status).toBe(400);
-    expect((await post({ email: 'a@example.com', taskId: 1 })).status).toBe(400);
+    expect((await post({ email: 'sam@example.com', taskId: 1, done: true }, 'nope')).status).toBe(401);
+    expect((await post({ email: 'sam@example.com', taskId: 'x', done: true })).status).toBe(400);
+    expect((await post({ email: 'sam@example.com', taskId: 1 })).status).toBe(400);
+    expect((await post({ email: 'not-allowed@example.com', taskId: 1, done: true })).status).toBe(400);
   });
 
   it("completes and reopens the user's own task, idempotently", async () => {
