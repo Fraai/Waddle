@@ -15,6 +15,7 @@
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:backup:roundtrip": "node scripts/d1-backup.mjs roundtrip --output .d1-backup/roundtrip-verified",
     "deploy": "astro build && wrangler deploy ${WORKER_DOMAIN:+--domain \"$WORKER_DOMAIN\"}",
     "test:e2e": "astro build && playwright test"
   },

@@ -29,6 +29,8 @@ CLAUDE.local.md
 
 # Cloudflare local state (local D1, KV, etc.)
 .wrangler/
+.d1-backup/
+.backup-test/
 
 # macOS-specific files
 .DS_Store
